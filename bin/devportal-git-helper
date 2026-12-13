@@ -187,6 +187,8 @@ try:
  elif a=='commit':
   m=req.get('message','').strip()
   if not m or len(m)>200 or '\n' in m or '\r' in m: raise RuntimeError('Commit message must be one line, 1 to 200 characters.')
+  staged_paths=git('diff','--cached','--name-only','--no-renames','-z').split('\0')
+  if any(path and sensitive_path(path) for path in staged_paths): raise RuntimeError('Staged changes include a credential or environment file. Unstage it before committing.')
   p=subprocess.run(['/usr/bin/git','-C',repo,'diff','--cached','--quiet'],capture_output=True)
   if p.returncode==0: raise RuntimeError('No staged changes to commit. Stage the intended files in the selected repository first.')
   if p.returncode!=1: raise RuntimeError('Could not inspect staged changes.')
