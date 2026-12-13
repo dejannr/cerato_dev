@@ -42,10 +42,14 @@ def redact_diff(value):
  return '\n'.join(output)
 
 def sensitive_path(path):
- for part in path.lower().split('/'):
+ parts=path.lower().split('/')
+ names={'.netrc','.npmrc','.pypirc','.git-credentials','id_rsa','id_ed25519','credentials.json','secrets.json','auth.json','token.json','oauth.json','service-account.json'}
+ for part in parts:
   if part.startswith('.env') and part!='.env.example': return True
-  if part in ('.netrc','.npmrc','.git-credentials','id_rsa','id_ed25519','credentials.json','secrets.json'): return True
-  if part.endswith(('.pem','.p12','.pfx','.key','.keystore')): return True
+  if part in names or part in ('.ssh','.aws','.docker'): return True
+  if part.endswith(('.pem','.p12','.pfx','.key','.keystore','.ppk')): return True
+  if part.startswith(('credentials.','secrets.','auth.','token.','oauth.')) and part.endswith(('.json','.yaml','.yml','.toml','.ini')): return True
+ if any(parts[i]=='.config' and parts[i+1]=='gcloud' for i in range(len(parts)-1)): return True
  return False
 
 def next_preview(action,pc):
@@ -128,10 +132,12 @@ def preview(action):
  api=subprocess.Popen([venv,'backend.main:app','--host','127.0.0.1','--port',str(api_port)],cwd=repo,env=env,stdin=subprocess.DEVNULL,stdout=api_log,stderr=subprocess.STDOUT,start_new_session=True,close_fds=True)
  open(os.path.join(home,'preview-api.pid'),'w').write(str(api.pid))
  web_log=open(os.path.join(home,'preview-web.log'),'ab',buffering=0)
- config=os.path.join(repo,pc['vite_config_target']); shutil.copyfile(pc['vite_config_source'],config); os.chmod(config,0o600)
- exclude=os.path.join(repo,'.git','info','exclude'); marker=os.path.relpath(config,repo)
- if marker not in open(exclude).read():
-  with open(exclude,'a') as _f: _f.write('\n'+marker+'\n')
+ config_dir=pc['vite_config_runtime_dir']; os.makedirs(config_dir,mode=0o700,exist_ok=True); os.chmod(config_dir,0o700)
+ config=os.path.join(config_dir,'vite.config.mjs'); shutil.copyfile(pc['vite_config_source'],config); os.chmod(config,0o600)
+ module_link=os.path.join(config_dir,'node_modules'); module_target=os.path.join(frontend,'node_modules')
+ if os.path.lexists(module_link):
+  if not os.path.islink(module_link) or os.path.realpath(module_link)!=os.path.realpath(module_target): raise RuntimeError('Preview config dependency link does not match this repository.')
+ else: os.symlink(module_target,module_link)
  web=subprocess.Popen(['/usr/bin/npm','--prefix',frontend,'run','dev','--','--config',config],cwd=repo,env=env,stdin=subprocess.DEVNULL,stdout=web_log,stderr=subprocess.STDOUT,start_new_session=True,close_fds=True)
  open(os.path.join(home,'preview-web.pid'),'w').write(str(web.pid))
  deadline=time.monotonic()+25
@@ -159,8 +165,12 @@ try:
   out={'publicKey':key,'remote':git('remote','get-url','origin').strip()}
  elif a=='status': out={'branch':git('branch','--show-current').strip(),'status':git('status','--short','--branch'),'remote':git('remote','get-url','origin').strip(),'files':changed_files()}
  elif a=='diff':
-  staged=git('diff','--cached','--no-ext-diff','--no-color'); unstaged=git('diff','--no-ext-diff','--no-color')
-  out={'diff':redact_diff((('STAGED CHANGES\n'+staged) if staged else '')+('\nUNSTAGED CHANGES\n'+unstaged if unstaged else '')),'stat':git('diff','--cached','--stat','--no-color')+git('diff','--stat','--no-color')}
+  safe_paths=[item['path'] for item in changed_files() if not sensitive_path(item['path'])]
+  if safe_paths:
+   staged=git('diff','--cached','--no-ext-diff','--no-color','--',*safe_paths); unstaged=git('diff','--no-ext-diff','--no-color','--',*safe_paths)
+   stat=git('diff','--cached','--stat','--no-color','--',*safe_paths)+git('diff','--stat','--no-color','--',*safe_paths)
+  else: staged=unstaged=stat=''
+  out={'diff':redact_diff((('STAGED CHANGES\n'+staged) if staged else '')+('\nUNSTAGED CHANGES\n'+unstaged if unstaged else '')),'stat':stat,'sensitiveFilesOmitted':len(changed_files())-len(safe_paths)}
  elif a=='stage':
   paths=req.get('paths')
   if not isinstance(paths,list) or not paths or len(paths)>200: raise RuntimeError('Select one or more changed files to stage.')

@@ -71,10 +71,12 @@ class CodexBridge:
      with self.lock: q=self.waiters.get(str(data['id']))
      if q: q.put(data)
     elif 'method' in data:
-     params=data.get('params') or {}
-     if 'approval' in data['method'].lower() or 'permission' in data['method'].lower():
+     params=data.get('params') or {}; method=data['method'].lower()
+     deny_only=('permission' in method or bool(params.get('additionalPermissions')) or bool(params.get('grantRoot')))
+     if 'approval' in method or 'permission' in method:
+      if deny_only: data['_portalDenyOnly']=True
       with self.lock: self.pending[str(data.get('id'))]=data
-     self.add_event({'method':data['method'],'params':params,'id':data.get('id')})
+     self.add_event({'method':data['method'],'params':params,'id':data.get('id'),'portalDenyOnly':deny_only})
   except Exception as e: self.add_event({'method':'bridge/error','params':{'message':str(e)}})
  def add_event(self,event):
   with self.lock:
@@ -185,11 +187,11 @@ class Handler(BaseHTTPRequestHandler):
     except Exception as e: acct={'error':str(e)}
     try: models=b.call('model/list',{'limit':100})
     except Exception as e: models={'error':str(e)}
-    goal=None; tid=THREADS.get(rid)
+    goal=None; goal_error=None; tid=THREADS.get(rid)
     if tid:
      try: goal=b.call('thread/goal/get',{'threadId':tid}).get('goal')
-     except Exception: pass
-    self.send_json(200,{'account':acct,'models':models,'threadId':tid,'goal':goal}); return
+     except Exception as e: goal_error=str(e)
+    self.send_json(200,{'account':acct,'models':models,'threadId':tid,'goal':goal,'goalError':goal_error}); return
    if path=='/api/codex/thread':
     b=get_bridge(rid); self.send_json(200,{'threadId':b.start_thread(data.get('model'))}); return
    if path=='/api/codex/history':
@@ -205,8 +207,13 @@ class Handler(BaseHTTPRequestHandler):
     self.send_json(200,{'turn':result.get('turn'),'threadId':tid}); return
    if path=='/api/codex/goal':
     objective=data.get('objective','').strip(); b=get_bridge(rid); tid=b.start_thread(data.get('model'))
-    if not objective: result=b.call('thread/goal/get',{'threadId':tid})
-    else: result=b.call('thread/goal/set',{'threadId':tid,'objective':objective,'status':'active','origin':'user'})
+    try:
+     if not objective: result=b.call('thread/goal/get',{'threadId':tid})
+     else: result=b.call('thread/goal/set',{'threadId':tid,'objective':objective,'status':'active','origin':'user'})
+    except Exception as e:
+     if any(x in str(e).lower() for x in ('method not found','unknown method','unsupported method')):
+      raise RuntimeError('This installed Codex app-server does not support goal operations.')
+     raise
     self.send_json(200,{'goal':result.get('goal')}); return
    if path=='/api/preview':
     action=data.get('action','preview-status')
@@ -222,10 +229,11 @@ class Handler(BaseHTTPRequestHandler):
    if path=='/api/approve':
     b=BRIDGES[rid]; key=str(data.get('id')); request=b.pending.pop(key,None)
     if not request: raise ValueError('Approval request expired or is no longer pending.')
-    method=request.get('method','').lower()
+    method=request.get('method','').lower(); deny_only=request.get('_portalDenyOnly',False)
     if 'permission' in method:
-     if data.get('approve') is True: raise ValueError('Broader permissions cannot be granted from this portal.')
-     response={}
+     response={'permissions':{}}
+    elif deny_only:
+     response={'decision':'decline'}
     else:
      response={'decision':'accept' if data.get('approve') is True else 'decline'}
     b.proc.stdin.write(json.dumps({'id':request['id'],'result':response})+'\n'); b.proc.stdin.flush()
