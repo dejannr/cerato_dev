@@ -1,0 +1,79 @@
+#!/usr/bin/python3
+import argparse
+import os
+import shutil
+import sys
+import time
+from pathlib import Path
+
+SKIP_DIRS = {'.git', '.next', 'node_modules'}
+SKIP_NAMES = {'next.config.mjs', '.local-mail.log'}
+
+def skipped(relative: Path) -> bool:
+    return any(part in SKIP_DIRS or part in SKIP_NAMES or part.startswith('.env') for part in relative.parts)
+
+def sync_once(source: Path, target: Path) -> None:
+    source_files = set()
+    for root, dirs, files in os.walk(source):
+        rel_dir = Path(root).relative_to(source)
+        dirs[:] = [name for name in dirs if not skipped(rel_dir / name)]
+        for name in files:
+            relative = rel_dir / name
+            if skipped(relative):
+                continue
+            source_file = source / relative
+            target_file = target / relative
+            if source_file.is_symlink():
+                continue
+            source_files.add(relative)
+            source_stat = source_file.stat()
+            try:
+                target_stat = target_file.stat()
+            except FileNotFoundError:
+                target_stat = None
+            if target_stat and target_stat.st_size == source_stat.st_size and target_stat.st_mtime_ns == source_stat.st_mtime_ns:
+                continue
+            target_file.parent.mkdir(parents=True, exist_ok=True)
+            temporary = target_file.with_name(target_file.name + f'.sync-{os.getpid()}')
+            shutil.copy2(source_file, temporary)
+            os.replace(temporary, target_file)
+    for root, dirs, files in os.walk(target, topdown=False):
+        rel_dir = Path(root).relative_to(target)
+        if skipped(rel_dir):
+            dirs[:] = []
+            continue
+        for name in files:
+            relative = rel_dir / name
+            if skipped(relative) or relative in source_files:
+                continue
+            try:
+                (target / relative).unlink()
+            except FileNotFoundError:
+                pass
+        for name in dirs:
+            rel = rel_dir / name
+            if skipped(rel):
+                continue
+            try:
+                (target / rel).rmdir()
+            except OSError:
+                pass
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--source', required=True)
+    parser.add_argument('--target', required=True)
+    parser.add_argument('--interval', type=float, default=1.0)
+    args = parser.parse_args()
+    source, target = Path(args.source).resolve(), Path(args.target).resolve()
+    if source == target or not source.is_dir() or not target.is_dir():
+        raise SystemExit('invalid preview sync paths')
+    while True:
+        try:
+            sync_once(source, target)
+        except Exception as exc:
+            print(f'preview sync error: {exc}', file=sys.stderr, flush=True)
+        time.sleep(max(0.25, args.interval))
+
+if __name__ == '__main__':
+    main()

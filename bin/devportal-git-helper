@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-import json, os, pwd, shutil, signal, subprocess, sys, time, urllib.request
+import json, os, pwd, re, shutil, signal, subprocess, sys, time, urllib.request
 with open('/opt/dev/repos.json') as _f: REPOS=json.load(_f)
 if len(sys.argv)!=2 or sys.argv[1] not in REPOS: sys.exit('invalid repository')
 cfg=REPOS[sys.argv[1]]; repo=cfg['path']; user=cfg['worker']
@@ -8,7 +8,7 @@ home=pwd.getpwuid(os.getuid()).pw_dir
 try: req=json.load(sys.stdin)
 except Exception: sys.exit('invalid request')
 def git(*args,timeout=30):
- p=subprocess.run(['/usr/bin/git','-C',repo,*args],text=True,capture_output=True,timeout=timeout,env={'PATH':'/usr/bin:/bin','HOME':home,'GIT_TERMINAL_PROMPT':'0','GIT_SSH_COMMAND':f'/usr/bin/ssh -i {home}/.ssh/github_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile={home}/.ssh/known_hosts -o StrictHostKeyChecking=yes'})
+ p=subprocess.run(['/usr/bin/git','-C',repo,*args],text=True,capture_output=True,timeout=timeout,env={'PATH':'/usr/bin:/bin','HOME':home,'GIT_TERMINAL_PROMPT':'0','GIT_LITERAL_PATHSPECS':'1','GIT_SSH_COMMAND':f'/usr/bin/ssh -i {home}/.ssh/github_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile={home}/.ssh/known_hosts -o StrictHostKeyChecking=yes'})
  if p.returncode: raise RuntimeError((p.stderr or p.stdout or 'git failed').strip()[:1500])
  return p.stdout
 def running(name):
@@ -22,23 +22,51 @@ def stop_group(pid):
  try: os.killpg(pid,signal.SIGTERM)
  except ProcessLookupError: pass
 
+def changed_files():
+ raw=git('status','--porcelain=v1','--untracked-files=all','--no-renames','-z')
+ files=[]
+ for entry in raw.split('\0'):
+  if not entry: continue
+  if len(entry)<4: continue
+  files.append({'status':entry[:2],'path':entry[3:]})
+ return files
+
+def redact_diff(value):
+ value=re.sub(r'-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----','[REDACTED PRIVATE KEY]',value,flags=re.S)
+ output=[]
+ for line in value.splitlines():
+  if line.startswith(('+','-')) and re.search(r'(?i)(password|passwd|secret|token|api[_-]?key|private[_-]?key|client[_-]?secret)',line) and (':' in line or '=' in line):
+   sep=max(line.find('='),line.find(':'))
+   if sep>=0: line=line[:sep+1]+' [REDACTED]'
+  output.append(line)
+ return '\n'.join(output)
+
+def sensitive_path(path):
+ for part in path.lower().split('/'):
+  if part.startswith('.env') and part!='.env.example': return True
+  if part in ('.netrc','.npmrc','.git-credentials','id_rsa','id_ed25519','credentials.json','secrets.json'): return True
+  if part.endswith(('.pem','.p12','.pfx','.key','.keystore')): return True
+ return False
+
 def next_preview(action,pc):
- names=('preview-web','preview-worker')
- web=running('preview-web'); worker=running('preview-worker')
- if action=='preview-status': return {'running':bool(web and worker),'url':pc['url']}
+ names=('preview-web','preview-worker','preview-sync')
+ web=running('preview-web'); worker=running('preview-worker'); sync=running('preview-sync')
+ if action=='preview-status': return {'running':bool(web and worker and sync),'url':pc['url']}
  if action=='preview-stop':
-  for name,pid in zip(names,(web,worker)):
+  for name,pid in zip(names,(web,worker,sync)):
    if pid: stop_group(pid)
    try: os.unlink(os.path.join(home,name+'.pid'))
    except FileNotFoundError: pass
   return {'running':False}
- if web and worker: return {'running':True,'url':pc['url']}
- for name,pid in zip(names,(web,worker)):
+ if web and worker and sync: return {'running':True,'url':pc['url']}
+ for name,pid in zip(names,(web,worker,sync)):
   if pid: stop_group(pid)
   try: os.unlink(os.path.join(home,name+'.pid'))
   except FileNotFoundError: pass
  runtime=pc['runtime_dir']
- shutil.copytree(repo,runtime,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.git','node_modules','.next','.env','.env.local'))
+ def runtime_ignore(directory,names):
+  return [name for name in names if name in ('.git','node_modules','.next') or name.startswith('.env') or os.path.islink(os.path.join(directory,name))]
+ shutil.copytree(repo,runtime,dirs_exist_ok=True,ignore=runtime_ignore)
  Path=__import__('pathlib').Path
  (Path(runtime)/'next.config.mjs').write_text("const nextConfig = { basePath: '/preview/do_milion', allowedDevOrigins: ['dev.ceratosystems.com'] };\nexport default nextConfig;\n")
  env={'PATH':'/var/lib/devportal-do/node24/bin:/usr/bin:/bin','HOME':home,'NODE_ENV':'development','NEXT_TELEMETRY_DISABLED':'1'}
@@ -51,11 +79,15 @@ def next_preview(action,pc):
   log=open(os.path.join(home,name+'.log'),'ab',buffering=0)
   proc=subprocess.Popen(cmd,cwd=runtime,env=env,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,start_new_session=True,close_fds=True)
   open(os.path.join(home,name+'.pid'),'w').write(str(proc.pid))
+ sync_log=open(os.path.join(home,'preview-sync.log'),'ab',buffering=0)
+ sync_env={'PATH':'/usr/bin:/bin','HOME':home}
+ sync_proc=subprocess.Popen(['/usr/bin/python3','/opt/dev/bin/devportal-preview-sync','--source',repo,'--target',runtime],cwd=runtime,env=sync_env,stdin=subprocess.DEVNULL,stdout=sync_log,stderr=subprocess.STDOUT,start_new_session=True,close_fds=True)
+ open(os.path.join(home,'preview-sync.pid'),'w').write(str(sync_proc.pid))
  deadline=time.monotonic()+40
  while time.monotonic()<deadline:
-  web=running('preview-web'); worker=running('preview-worker')
-  if not web or not worker:
-   for pid in (web,worker):
+  web=running('preview-web'); worker=running('preview-worker'); sync=running('preview-sync')
+  if not web or not worker or not sync:
+   for pid in (web,worker,sync):
     if pid: stop_group(pid)
    raise RuntimeError('Do Milion preview process stopped during startup. Inspect its per-repository logs.')
   try:
@@ -63,7 +95,7 @@ def next_preview(action,pc):
     if r.status==200: return {'running':True,'url':pc['url']}
   except Exception: pass
   time.sleep(.5)
- for pid in (web,worker):
+ for pid in (web,worker,sync):
   if pid: stop_group(pid)
  raise RuntimeError('Do Milion preview did not become healthy within 40 seconds. Inspect its per-repository logs.')
 
@@ -125,8 +157,23 @@ try:
  if a=='public-key':
   key=open(os.path.join(home,'.ssh','github_deploy.pub')).read().strip()
   out={'publicKey':key,'remote':git('remote','get-url','origin').strip()}
- elif a=='status': out={'branch':git('branch','--show-current').strip(),'status':git('status','--short','--branch'),'remote':git('remote','get-url','origin').strip()}
- elif a=='diff': out={'diff':git('diff','--cached','--no-ext-diff','--no-color'),'stat':git('diff','--cached','--stat','--no-color')}
+ elif a=='status': out={'branch':git('branch','--show-current').strip(),'status':git('status','--short','--branch'),'remote':git('remote','get-url','origin').strip(),'files':changed_files()}
+ elif a=='diff':
+  staged=git('diff','--cached','--no-ext-diff','--no-color'); unstaged=git('diff','--no-ext-diff','--no-color')
+  out={'diff':redact_diff((('STAGED CHANGES\n'+staged) if staged else '')+('\nUNSTAGED CHANGES\n'+unstaged if unstaged else '')),'stat':git('diff','--cached','--stat','--no-color')+git('diff','--stat','--no-color')}
+ elif a=='stage':
+  paths=req.get('paths')
+  if not isinstance(paths,list) or not paths or len(paths)>200: raise RuntimeError('Select one or more changed files to stage.')
+  available={item['path'] for item in changed_files()}
+  selected=[]
+  for path in paths:
+   if not isinstance(path,str) or not path or '\0' in path or path.startswith('/') or any(part in ('','.','..') for part in path.split('/')) or path=='.git' or path.startswith('.git/'):
+    raise RuntimeError('Invalid repository-relative path.')
+   if path not in available: raise RuntimeError('A selected file is no longer changed in this repository.')
+   if sensitive_path(path): raise RuntimeError('The portal will not stage credential or environment files.')
+   selected.append(path)
+  git('add','--',*selected)
+  out={'staged':selected,'status':git('status','--short','--branch')}
  elif a=='commit':
   m=req.get('message','').strip()
   if not m or len(m)>200 or '\n' in m or '\r' in m: raise RuntimeError('Commit message must be one line, 1 to 200 characters.')

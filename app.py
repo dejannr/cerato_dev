@@ -216,9 +216,9 @@ class Handler(BaseHTTPRequestHandler):
     result=worker_cmd(rid,{'action':'public-key'}); self.send_json(200,result); return
    if path=='/api/git':
     action=data.get('action')
-    if action not in ('status','diff','commit','push'): raise ValueError('Unsupported Git action.')
+    if action not in ('status','diff','stage','commit','push'): raise ValueError('Unsupported Git action.')
     if action=='push' and data.get('confirm') is not True: raise ValueError('Confirm push explicitly.')
-    result=worker_cmd(rid,{'action':action,'message':data.get('message','')}); self.send_json(200,result); return
+    result=worker_cmd(rid,{'action':action,'message':data.get('message',''),'paths':data.get('paths',[])}); self.send_json(200,result); return
    if path=='/api/approve':
     b=BRIDGES[rid]; key=str(data.get('id')); request=b.pending.pop(key,None)
     if not request: raise ValueError('Approval request expired or is no longer pending.')
