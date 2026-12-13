@@ -1,0 +1,29 @@
+{
+  "do_milion": {
+    "name": "do_milion",
+    "path": "/srv/devportal/workspaces/do_milion",
+    "worker": "codex-do",
+    "codex": "/usr/local/libexec/devportal-codex",
+    "viewer": "https://ceratosystems.com/",
+    "preview": null
+  },
+  "cerato_lux": {
+    "name": "cerato_lux",
+    "path": "/srv/devportal/workspaces/cerato-lux",
+    "worker": "codex-lux",
+    "codex": "/usr/local/libexec/devportal-codex",
+    "viewer": "/preview/cerato_lux/",
+    "preview": {
+      "type": "vite-fastapi",
+      "url": "/preview/cerato_lux/",
+      "api_url": "/preview-api/cerato_lux",
+      "api_port": 8000,
+      "web_port": 5173,
+      "frontend_dir": "frontend",
+      "vite_config_source": "/opt/dev/previews/cerato_lux.config.mjs",
+      "vite_config_target": "frontend/.devportal-vite.config.mjs",
+      "database_url": "sqlite:////var/lib/devportal-lux/preview.db",
+      "upload_dir": "/var/lib/devportal-lux/uploads"
+    }
+  }
+}
