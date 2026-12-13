@@ -4,8 +4,15 @@
     "path": "/srv/devportal/workspaces/do_milion",
     "worker": "codex-do",
     "codex": "/usr/local/libexec/devportal-codex",
-    "viewer": "https://ceratosystems.com/",
-    "preview": null
+    "viewer": "/preview/do_milion",
+    "preview": {
+      "type": "nextjs",
+      "url": "/preview/do_milion",
+      "web_port": 3002,
+      "runtime_dir": "/var/lib/devportal-do/do_milion_runtime",
+      "env_file": "/var/lib/devportal-do/preview.env",
+      "health_path": "/preview/do_milion/api/health"
+    }
   },
   "cerato_lux": {
     "name": "cerato_lux",

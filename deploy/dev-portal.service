@@ -1,0 +1,27 @@
+[Unit]
+Description=Cerato private development portal
+After=network.target
+
+[Service]
+Type=simple
+User=devportal
+Group=devportal
+WorkingDirectory=/opt/dev
+ExecStart=/usr/bin/python3 /opt/dev/app.py
+Restart=on-failure
+RestartSec=3
+UMask=0077
+Environment=PYTHONDONTWRITEBYTECODE=1
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectHostname=true
+ReadWritePaths=/var/lib/devportal /var/lib/devportal-do /var/lib/devportal-lux /srv/devportal/workspaces/do_milion /srv/devportal/workspaces/cerato-lux
+
+[Install]
+WantedBy=multi-user.target

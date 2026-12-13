@@ -1,0 +1,142 @@
+#!/usr/bin/python3
+import json, os, pwd, shutil, signal, subprocess, sys, time, urllib.request
+with open('/opt/dev/repos.json') as _f: REPOS=json.load(_f)
+if len(sys.argv)!=2 or sys.argv[1] not in REPOS: sys.exit('invalid repository')
+cfg=REPOS[sys.argv[1]]; repo=cfg['path']; user=cfg['worker']
+if pwd.getpwuid(os.getuid()).pw_name!=user: sys.exit('repository worker mismatch')
+home=pwd.getpwuid(os.getuid()).pw_dir
+try: req=json.load(sys.stdin)
+except Exception: sys.exit('invalid request')
+def git(*args,timeout=30):
+ p=subprocess.run(['/usr/bin/git','-C',repo,*args],text=True,capture_output=True,timeout=timeout,env={'PATH':'/usr/bin:/bin','HOME':home,'GIT_TERMINAL_PROMPT':'0','GIT_SSH_COMMAND':f'/usr/bin/ssh -i {home}/.ssh/github_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile={home}/.ssh/known_hosts -o StrictHostKeyChecking=yes'})
+ if p.returncode: raise RuntimeError((p.stderr or p.stdout or 'git failed').strip()[:1500])
+ return p.stdout
+def running(name):
+ try:
+  pid=int(open(os.path.join(home,name+'.pid')).read().strip()); os.kill(pid,0)
+  st=open(f'/proc/{pid}/status').read(); uid=int(next(x.split()[1] for x in st.splitlines() if x.startswith('Uid:')))
+  if uid!=os.getuid(): return None
+  return pid
+ except Exception: return None
+def stop_group(pid):
+ try: os.killpg(pid,signal.SIGTERM)
+ except ProcessLookupError: pass
+
+def next_preview(action,pc):
+ names=('preview-web','preview-worker')
+ web=running('preview-web'); worker=running('preview-worker')
+ if action=='preview-status': return {'running':bool(web and worker),'url':pc['url']}
+ if action=='preview-stop':
+  for name,pid in zip(names,(web,worker)):
+   if pid: stop_group(pid)
+   try: os.unlink(os.path.join(home,name+'.pid'))
+   except FileNotFoundError: pass
+  return {'running':False}
+ if web and worker: return {'running':True,'url':pc['url']}
+ for name,pid in zip(names,(web,worker)):
+  if pid: stop_group(pid)
+  try: os.unlink(os.path.join(home,name+'.pid'))
+  except FileNotFoundError: pass
+ runtime=pc['runtime_dir']
+ shutil.copytree(repo,runtime,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.git','node_modules','.next','.env','.env.local'))
+ Path=__import__('pathlib').Path
+ (Path(runtime)/'next.config.mjs').write_text("const nextConfig = { basePath: '/preview/do_milion', allowedDevOrigins: ['dev.ceratosystems.com'] };\nexport default nextConfig;\n")
+ env={'PATH':'/var/lib/devportal-do/node24/bin:/usr/bin:/bin','HOME':home,'NODE_ENV':'development','NEXT_TELEMETRY_DISABLED':'1'}
+ with open(pc['env_file']) as f:
+  for line in f:
+   line=line.rstrip('\n')
+   if line and not line.lstrip().startswith('#') and '=' in line:
+    k,v=line.split('=',1); env[k]=v
+ for name,cmd in (('preview-worker',['/var/lib/devportal-do/node24/bin/npm','run','worker']),('preview-web',['/var/lib/devportal-do/node24/bin/npm','run','dev','--','--hostname','127.0.0.1','--port',str(pc['web_port'])])):
+  log=open(os.path.join(home,name+'.log'),'ab',buffering=0)
+  proc=subprocess.Popen(cmd,cwd=runtime,env=env,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,start_new_session=True,close_fds=True)
+  open(os.path.join(home,name+'.pid'),'w').write(str(proc.pid))
+ deadline=time.monotonic()+40
+ while time.monotonic()<deadline:
+  web=running('preview-web'); worker=running('preview-worker')
+  if not web or not worker:
+   for pid in (web,worker):
+    if pid: stop_group(pid)
+   raise RuntimeError('Do Milion preview process stopped during startup. Inspect its per-repository logs.')
+  try:
+   with urllib.request.urlopen(f"http://127.0.0.1:{pc['web_port']}{pc['health_path']}",timeout=2) as r:
+    if r.status==200: return {'running':True,'url':pc['url']}
+  except Exception: pass
+  time.sleep(.5)
+ for pid in (web,worker):
+  if pid: stop_group(pid)
+ raise RuntimeError('Do Milion preview did not become healthy within 40 seconds. Inspect its per-repository logs.')
+
+def preview(action):
+ pc=cfg.get('preview')
+ if not pc: raise RuntimeError('This repository has no isolated preview configured.')
+ if pc.get('type')=='nextjs': return next_preview(action,pc)
+ if pc.get('type')!='vite-fastapi': raise RuntimeError('Unsupported preview type in the repository configuration.')
+ url=pc['url']; api_port=int(pc['api_port']); web_port=int(pc['web_port'])
+ api_pid=running('preview-api'); web_pid=running('preview-web')
+ if action=='preview-status': return {'running':bool(api_pid and web_pid),'url':url}
+ if action=='preview-stop':
+  if api_pid: stop_group(api_pid)
+  if web_pid: stop_group(web_pid)
+  for n in ('preview-api','preview-web'):
+   try: os.unlink(os.path.join(home,n+'.pid'))
+   except FileNotFoundError: pass
+  return {'running':False}
+ if api_pid and web_pid: return {'running':True,'url':url}
+ for n in ('preview-api','preview-web'):
+  pid=running(n)
+  if pid: stop_group(pid)
+  try: os.unlink(os.path.join(home,n+'.pid'))
+  except FileNotFoundError: pass
+ frontend=os.path.join(repo,pc['frontend_dir']); venv=os.path.join(repo,'.venv/bin/uvicorn'); npm=os.path.join(frontend,'node_modules/.bin/vite')
+ if not os.path.exists(venv) or not os.path.exists(npm): raise RuntimeError('Preview dependencies are not installed. Check the preview install log and retry.')
+ data=os.path.join(home,'preview-data'); upload=pc['upload_dir']; os.makedirs(upload,mode=0o700,exist_ok=True); os.makedirs(data,mode=0o700,exist_ok=True)
+ env={'PATH':'/usr/bin:/bin','HOME':home,'DATABASE_URL':pc['database_url'],'UPLOAD_DIR':upload,'PYTHONPATH':repo,'VITE_API_URL':pc['api_url']}
+ api_log=open(os.path.join(home,'preview-api.log'),'ab',buffering=0)
+ api=subprocess.Popen([venv,'backend.main:app','--host','127.0.0.1','--port',str(api_port)],cwd=repo,env=env,stdin=subprocess.DEVNULL,stdout=api_log,stderr=subprocess.STDOUT,start_new_session=True,close_fds=True)
+ open(os.path.join(home,'preview-api.pid'),'w').write(str(api.pid))
+ web_log=open(os.path.join(home,'preview-web.log'),'ab',buffering=0)
+ config=os.path.join(repo,pc['vite_config_target']); shutil.copyfile(pc['vite_config_source'],config); os.chmod(config,0o600)
+ exclude=os.path.join(repo,'.git','info','exclude'); marker=os.path.relpath(config,repo)
+ if marker not in open(exclude).read():
+  with open(exclude,'a') as _f: _f.write('\n'+marker+'\n')
+ web=subprocess.Popen(['/usr/bin/npm','--prefix',frontend,'run','dev','--','--config',config],cwd=repo,env=env,stdin=subprocess.DEVNULL,stdout=web_log,stderr=subprocess.STDOUT,start_new_session=True,close_fds=True)
+ open(os.path.join(home,'preview-web.pid'),'w').write(str(web.pid))
+ deadline=time.monotonic()+25
+ while time.monotonic()<deadline:
+  if api.poll() is not None or web.poll() is not None:
+   stop_group(api.pid); stop_group(web.pid)
+   raise RuntimeError('Preview failed to start. Inspect the per-repository preview logs.')
+  try:
+   with urllib.request.urlopen(f'http://127.0.0.1:{api_port}/api/health',timeout=1) as r:
+    api_ready=(r.status==200)
+  except Exception: api_ready=False
+  try:
+   with urllib.request.urlopen(f'http://127.0.0.1:{web_port}',timeout=1) as r:
+    web_ready=(r.status==200)
+  except Exception: web_ready=False
+  if api_ready and web_ready: return {'running':True,'url':url}
+  time.sleep(.5)
+ stop_group(api.pid); stop_group(web.pid)
+ raise RuntimeError('Preview did not become healthy within 25 seconds. Inspect the per-repository preview logs.')
+
+try:
+ a=req.get('action')
+ if a=='public-key':
+  key=open(os.path.join(home,'.ssh','github_deploy.pub')).read().strip()
+  out={'publicKey':key,'remote':git('remote','get-url','origin').strip()}
+ elif a=='status': out={'branch':git('branch','--show-current').strip(),'status':git('status','--short','--branch'),'remote':git('remote','get-url','origin').strip()}
+ elif a=='diff': out={'diff':git('diff','--cached','--no-ext-diff','--no-color'),'stat':git('diff','--cached','--stat','--no-color')}
+ elif a=='commit':
+  m=req.get('message','').strip()
+  if not m or len(m)>200 or '\n' in m or '\r' in m: raise RuntimeError('Commit message must be one line, 1 to 200 characters.')
+  p=subprocess.run(['/usr/bin/git','-C',repo,'diff','--cached','--quiet'],capture_output=True)
+  if p.returncode==0: raise RuntimeError('No staged changes to commit. Stage the intended files in the selected repository first.')
+  if p.returncode!=1: raise RuntimeError('Could not inspect staged changes.')
+  out={'commit':git('commit','-m',m,timeout=60)}
+ elif a=='push': out={'push':git('push','origin','HEAD',timeout=120)}
+ elif a in ('preview-start','preview-stop','preview-status'): out=preview(a)
+ else: raise RuntimeError('Unsupported repository action.')
+ print(json.dumps({'ok':True,'result':out}))
+except Exception as e:
+ print(json.dumps({'ok':False,'error':str(e)})); sys.exit(1)

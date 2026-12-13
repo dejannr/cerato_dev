@@ -12,7 +12,7 @@ Codex signs in through the installed Codex app-server device flow. Each reposito
 
 `repos.json` is the allowlist. It maps a stable repository ID to its absolute workspace, dedicated worker account, optional viewer URL, and optional isolated preview configuration. Never accept workspace paths from browser requests.
 
-The configured workspaces are clean clones of their GitHub `main` branches under `/srv/devportal/workspaces/`. The existing server checkouts were left untouched. To add a repository, create a dedicated non-login worker account, clone the repository into a private workspace owned by that account, add the account to `devportal-workers`, then add its entry to `repos.json`. A basic viewer URL can be added there; a new preview stack also needs a preview runner and authenticated Nginx proxy locations. `do_milion` currently opens the existing production site at `https://ceratosystems.com/`; it does not yet run an isolated preview from its selected workspace. `cerato_lux` has an isolated preview configured.
+The configured workspaces are clean clones of their GitHub `main` branches under `/srv/devportal/workspaces/`. The existing server checkouts were left untouched. To add a repository, create a dedicated non-login worker account, clone the repository into a private workspace owned by that account, add the account to `devportal-workers`, then add its entry to `repos.json`. A basic viewer URL can be added there; a new preview stack also needs a preview runner and authenticated Nginx proxy locations. Both initial repositories now have isolated previews: `do_milion` uses an external runtime overlay, private Node 24.24.0 runtime, and separate PostgreSQL preview and shadow databases; `cerato_lux` uses its own Vite/FastAPI processes, SQLite database, and uploads directory. Preview source and runtime data stay outside Git history.
 
 ## Service operations
 
@@ -22,7 +22,7 @@ The configured workspaces are clean clones of their GitHub `main` branches under
 - Previews bind to loopback only and are reached through authenticated paths under `/preview/` and `/preview-api/`.
 - Certbot renews the TLS certificate on its scheduled timer.
 
-The portal's Python source and UI are in this Git repository. Runtime state, password hash, Codex credentials, repository checkouts, preview databases, and uploaded preview files are stored outside it.
+The portal's Python source, UI, Git helper, Nginx template, systemd unit, and sudoers template are in this Git repository (`app.py`, `index.html`, `bin/`, and `deploy/`). Runtime state, password hash, Codex credentials, repository checkouts, preview environment secrets, preview databases, Node runtime binaries, and uploaded preview files are stored outside it.
 
 ## Git push
 

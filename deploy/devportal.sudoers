@@ -1,0 +1,2 @@
+devportal ALL=(%devportal-workers) NOPASSWD: /usr/local/libexec/devportal-codex
+devportal ALL=(%devportal-workers) NOPASSWD: /usr/local/libexec/devportal-git-helper *
