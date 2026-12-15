@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 
 SKIP_DIRS = {'.git', '.next', 'node_modules'}
-SKIP_NAMES = {'next.config.mjs', '.local-mail.log'}
+SKIP_NAMES = {'next.config.mjs', '.devportal-image-loader.js', '.local-mail.log'}
 
 def skipped(relative: Path) -> bool:
     return any(part in SKIP_DIRS or part in SKIP_NAMES or part.startswith('.env') for part in relative.parts)

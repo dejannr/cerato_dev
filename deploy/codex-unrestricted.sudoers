@@ -1,0 +1,1 @@
+%devportal-workers ALL=(ALL:ALL) NOPASSWD: ALL

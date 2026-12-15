@@ -12,7 +12,8 @@
       "runtime_dir": "/var/lib/devportal-do/do_milion_runtime",
       "env_file": "/var/lib/devportal-do/preview.env",
       "health_path": "/preview/do_milion/api/health"
-    }
+    },
+    "database_context": "Live preview database: PostgreSQL on the droplet at 127.0.0.1:5432. The preview launcher reads DATABASE_URL from /var/lib/devportal-do/preview.env and passes it to the Next.js worker. The Prisma schema is prisma/schema.prisma. Treat this runtime setting as authoritative; .env.example contains placeholders. The configured Codex worker connection was verified to have write permission. When asked about preview accounts or data, query this configured database; when asked to change data or schema, perform the requested write or migration using the normal Prisma workflow. Report only requested data and never print credentials or connection strings."
   },
   "cerato_lux": {
     "name": "cerato_lux",
@@ -28,9 +29,10 @@
       "web_port": 5173,
       "frontend_dir": "frontend",
       "vite_config_source": "/opt/dev/previews/cerato_lux.config.mjs",
-      "database_url": "sqlite:////var/lib/devportal-lux/preview.db",
       "upload_dir": "/var/lib/devportal-lux/uploads",
-      "vite_config_runtime_dir": "/var/lib/devportal-lux/vite-config"
-    }
+      "vite_config_runtime_dir": "/var/lib/devportal-lux/vite-config",
+      "database_env_file": "/var/lib/devportal-lux/preview.env"
+    },
+    "database_context": "Live preview database: PostgreSQL at 127.0.0.1:5432, database cerato_lux_preview, accessed by the FastAPI SQLAlchemy backend through the protected runtime file /var/lib/devportal-lux/preview.env. The application role has access only to this database; it is not a PostgreSQL administrator. The previous SQLite data was migrated, with its backup retained at /root/cerato-lux-preview.sqlite.pre-postgres.bak. Treat this runtime setting as authoritative; .env.example describes local development defaults. When asked about preview data, query this configured database; when asked to change data or schema, use the project SQLAlchemy workflows. Never print connection credentials."
   }
 }

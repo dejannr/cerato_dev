@@ -72,7 +72,8 @@ def next_preview(action,pc):
   return [name for name in names if name in ('.git','node_modules','.next') or name.startswith('.env') or os.path.islink(os.path.join(directory,name))]
  shutil.copytree(repo,runtime,dirs_exist_ok=True,ignore=runtime_ignore)
  Path=__import__('pathlib').Path
- (Path(runtime)/'next.config.mjs').write_text("const nextConfig = { basePath: '/preview/do_milion', allowedDevOrigins: ['dev.ceratosystems.com'] };\nexport default nextConfig;\n")
+ (Path(runtime)/'next.config.mjs').write_text("const nextConfig = { basePath: '/preview/do_milion', allowedDevOrigins: ['dev.ceratosystems.com'], images: { loader: 'custom', loaderFile: './.devportal-image-loader.js' } };\nexport default nextConfig;\n")
+ (Path(runtime)/'.devportal-image-loader.js').write_text("export default function portalImageLoader({src,width,quality}) {\n  if (/^(?:[a-z][a-z\\d+.-]*:|\\/\\/|data:|blob:)/i.test(src)) return src;\n  const base='/preview/do_milion';\n  const path=src.startsWith('/')?src:`/${src}`;\n  const imagePath=path.startsWith(base+'/')?path:`${base}${path}`;\n  return imagePath;\n}\n")
  env={'PATH':'/var/lib/devportal-do/node24/bin:/usr/bin:/bin','HOME':home,'NODE_ENV':'development','NEXT_TELEMETRY_DISABLED':'1'}
  with open(pc['env_file']) as f:
   for line in f:
