@@ -23,3 +23,13 @@ The portal’s application, UI, Git helpers, deployment templates, and repositor
 - `nginx -t && systemctl reload nginx` after proxy changes
 
 The portal service is managed by `deploy/dev-portal.service`. Its Nginx site template is in `deploy/nginx.dev.ceratosystems.com`.
+
+## Run a local styling demo
+
+The local demo runs the same `index.html` UI with sample repositories, conversations, usage limits, Git status, and application previews. Codex requests and Git actions are simulated and make no changes outside the demo process. It needs only Python 3.
+
+```sh
+python3 local_demo.py
+```
+
+Open `http://127.0.0.1:8040` and sign in with the sample password `Devdev123$`. The server binds to localhost only.
