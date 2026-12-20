@@ -35,9 +35,9 @@ def update_thread_session(repo_id,thread_id,model=None,prompt=None,set_model=Fal
  with LOCK:
   row=THREADS.get(repo_id,{}).get(thread_id)
   if not row: raise ValueError('Session not found for this repository.')
-  if set_model:
+  if set_model and model:
+   if row.get('model') != model: row['reasoningEffort']=None
    row['model']=model
-   row['reasoningEffort']=None
   if set_reasoning_effort: row['reasoningEffort']=reasoning_effort
   if prompt and row.get('title') in ('New session','Previous session'):
    row['title']=' '.join(prompt.split())[:72] or 'New session'

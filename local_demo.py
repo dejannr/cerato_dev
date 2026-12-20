@@ -345,8 +345,11 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 row = state["threads"][tid]
                 if action == "model":
-                    row["model"] = data.get("model")
-                    row["reasoningEffort"] = None
+                    selected_model = data.get("model")
+                    if selected_model and selected_model != row.get("model"):
+                        row["reasoningEffort"] = None
+                    if selected_model:
+                        row["model"] = selected_model
                 else:
                     row["reasoningEffort"] = data.get("reasoningEffort") or None
                 row["updatedAt"] = time.time()
