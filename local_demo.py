@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import mimetypes
 import secrets
 import time
 import urllib.parse
@@ -202,6 +203,21 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(html.replace(marker, badge, 1).encode())))
             self.end_headers()
             self.wfile.write(html.replace(marker, badge, 1).encode())
+            return
+        if path in ("/manifest.webmanifest", "/sw.js") or path.startswith("/icons/"):
+            relative = Path("manifest.webmanifest") if path == "/manifest.webmanifest" else Path("sw.js") if path == "/sw.js" else Path(path.lstrip("/"))
+            asset_root = (ROOT / "pwa").resolve()
+            asset = (asset_root / relative).resolve()
+            if asset_root not in asset.parents or not asset.is_file():
+                self.send_json(404, {"error": "PWA asset not found."})
+                return
+            content = asset.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", mimetypes.guess_type(str(asset))[0] or "application/octet-stream")
+            self.send_header("Cache-Control", "no-cache" if path in ("/manifest.webmanifest", "/sw.js") else "public, max-age=31536000, immutable")
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            self.wfile.write(content)
             return
         if path == "/api/auth-check":
             self.send_response(204 if self.session() else 401)
