@@ -195,8 +195,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         if path == "/":
             html = (ROOT / "index.html").read_text()
-            marker = "<body>"
-            badge = '<body><div style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:10000;background:#16251e;color:#baf3d7;padding:8px 13px;border:1px solid #42634f;border-radius:999px;font:12px system-ui;box-shadow:0 6px 24px #0005">LOCAL DEMO · Codex, Git and previews use sample data</div>'
+            marker = '<span id="who" class="small muted">Private workspace</span>'
+            badge = '<span class="demo-badge" title="Codex, Git and previews use sample data">Demo</span>' + marker
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Cache-Control", "no-store")

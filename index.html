@@ -1,30 +1,293 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cerato Dev</title>
-<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#090d12"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#101012" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <style>
-:root{color-scheme:dark;--bg:#090d12;--panel:#111820;--panel2:#17212b;--line:#263543;--text:#eaf2f7;--muted:#95a6b4;--green:#8fe0b2;--blue:#81baff;--red:#ff8c8c}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,textarea,select{font:inherit}button{border:1px solid var(--line);border-radius:9px;padding:9px 13px;color:var(--text);background:var(--panel2);cursor:pointer}button:hover{border-color:var(--blue)}button.primary{background:var(--green);color:#07110b;border-color:var(--green);font-weight:700}button:disabled{opacity:.5;cursor:default}.hidden{display:none!important}.muted{color:var(--muted)}.error{color:var(--red);margin:10px 0}.ok{color:var(--green)}.small{font-size:13px}.file-list{display:grid;gap:6px;margin:12px 0}.file-item{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}.file-item input{margin-top:4px}.git-branch{margin:10px 0;font-family:ui-monospace,monospace}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.login{max-width:420px;margin:15vh auto;padding:30px}.login h1{margin-top:0}.login input{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;background:#0b1117;color:var(--text);margin:8px 0 14px}.top{height:60px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px}.brand{font-weight:750;letter-spacing:.04em}.layout{display:grid;grid-template-columns:240px 1fr;min-height:calc(100vh - 60px)}aside{border-right:1px solid var(--line);padding:18px}.repo{width:100%;text-align:left;margin:5px 0;padding:12px;background:transparent}.repo.active{border-color:var(--green);background:#14231d}.repo b{display:block}.repo span{color:var(--muted);font-size:12px}.main{min-width:0;padding:22px;max-width:1500px;width:100%;margin:auto}.actions,.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.toolbar{justify-content:space-between;margin-bottom:14px}.tabs{display:flex;gap:8px;margin-bottom:16px}.section{display:none}.section.active{display:block}.viewer{background:#fff;min-height:65vh;border:1px solid var(--line);border-radius:12px;overflow:auto;padding:12px;display:flex;align-items:flex-start;justify-content:flex-start;overscroll-behavior:contain}.preview-canvas{position:relative;flex:none}.preview-stage{position:absolute;left:0;top:0;transform-origin:top left;background:#fff;border-radius:7px;overflow:hidden}.preview-stage iframe{position:absolute;inset:0;display:block;background:#fff;width:100%;height:100%;max-width:none;border:0;border-radius:0}.viewer.mobile .preview-stage{border:8px solid #151c24;border-radius:28px}.viewer.mobile .preview-stage iframe{inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);border-radius:20px}.preview-tools{display:flex;align-items:center;gap:7px}.preview-tools label{color:var(--muted);font-size:13px}.preview-tools select{min-width:96px}.split{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px}.chatbox{height:58vh;overflow:auto;background:#0c1218;border:1px solid var(--line);border-radius:12px;padding:14px}.msg{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 12px;border-radius:10px;margin:8px 0;max-width:95%}.msg.user{background:#193329;margin-left:auto}.msg.codex{background:#17212b}.msg.event{background:#211c14;color:#e8d19c;font-size:13px}.entry{display:flex;gap:8px;margin-top:10px}.entry textarea{flex:1;min-height:72px;resize:vertical;background:#0c1218;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--text)}.sidepanel{display:flex;flex-direction:column;gap:12px}.pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#080c10;padding:10px;border-radius:8px;font:12px/1.5 ui-monospace,monospace}.approval{border:1px solid #705b24;padding:10px;border-radius:9px;margin:8px 0}.select{padding:9px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:var(--text)}@media(max-width:850px){.layout{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);display:flex;overflow:auto;gap:8px;padding:10px}.repo{min-width:150px}.main{padding:12px}.split{grid-template-columns:1fr}.chatbox{height:45vh}.viewer{min-height:55vh}.viewer iframe{height:58vh}}
-
-/* Session-first Codex workspace */
-.split{display:block;max-width:1120px;margin:0 auto}.conversation{max-width:1120px;margin:0 auto}.dev-toolbar{align-items:flex-start}.dev-controls{width:100%;gap:8px}.dev-controls #sessions{min-width:220px;max-width:360px;flex:1 1 240px}.dev-controls #models{min-width:190px}.dev-controls .reasoning-control{display:flex;align-items:center;gap:7px;color:var(--muted)}.dev-controls #reasoning{min-width:230px}.conversation-tools{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-top:12px}.conversation-tools details{flex:1;min-width:0}.conversation-tools summary{color:var(--muted);cursor:pointer}.conversation-tools #approvals{min-width:160px}.chatbox{height:min(64vh,760px);min-height:360px;scroll-behavior:smooth}.msg{max-width:min(90%,860px);line-height:1.6;padding:12px 15px}.msg.codex{border:1px solid #263543;background:#131d26}.msg.user{background:#193329}.msg.event{width:max-content;max-width:100%;margin:12px auto;padding:6px 12px;border-radius:999px;text-align:center}.entry{align-items:stretch}.entry textarea{min-width:0;max-height:220px}
-@media(max-width:850px){.layout{grid-template-columns:minmax(0,1fr)}aside{position:relative;z-index:2}.main{padding:14px}.toolbar{align-items:flex-start}.conversation{max-width:none}.chatbox{height:min(58dvh,620px);min-height:300px}.entry textarea{font-size:16px;min-height:64px}.entry button{min-width:72px}.viewer{min-height:50dvh}.viewer iframe{height:58dvh}}
-@media(max-width:560px){.top{height:auto;min-height:56px;padding:8px 12px;gap:8px;flex-wrap:wrap}.top .brand{font-size:14px}.top .actions{gap:6px}.top button{padding:7px 9px;font-size:13px}#who{display:none}.main{padding:12px}.toolbar{gap:10px}.toolbar h1{font-size:24px}.tabs button{padding:8px 11px}.section#dev>.toolbar{display:flex;flex-direction:column;align-items:stretch}.dev-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.dev-controls button,.dev-controls select{width:100%;min-width:0;padding:9px}.dev-controls #sessions{grid-column:1/-1;max-width:none}.dev-controls #models{min-width:0}.section#dev>.toolbar #codexstatus{text-align:left}.chatbox{height:52dvh;min-height:260px;padding:10px}.msg{max-width:96%;font-size:15px}.entry{gap:7px}.entry textarea{padding:10px}.entry button{min-width:64px;padding:8px}.conversation-tools{display:block}.conversation-tools #approvals{margin-bottom:8px}.viewer{padding:6px;border-radius:10px}}
-
-/* Readable Codex replies, code, and narrow-screen controls */
-.chatbox{overscroll-behavior:contain;scrollbar-gutter:stable}.msg{min-width:0}.msg.codex{white-space:normal}.msg.codex p{margin:0 0 .8em}.msg.codex p:last-child{margin-bottom:0}.msg.codex h1,.msg.codex h2,.msg.codex h3{margin:.2em 0 .55em;line-height:1.3}.msg.codex ul{margin:.4em 0;padding-left:1.35em}.msg.codex li+li{margin-top:.3em}.msg.codex pre{max-width:100%;overflow:auto;margin:.8em 0;padding:12px;border:1px solid #293949;border-radius:8px;background:#080c10}.msg.codex pre code{white-space:pre;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}.msg.codex :not(pre)>code{padding:.12em .38em;border-radius:5px;background:#080c10;font: .92em ui-monospace,SFMono-Regular,Menlo,monospace}.msg.codex a{color:#9ccaff;text-decoration:underline;overflow-wrap:anywhere}.entry button{flex:0 0 auto}.conversation-tools details[open] .pre{max-height:220px}
-@media(max-width:850px){.layout{min-height:calc(100dvh - 56px)}aside{scrollbar-width:thin}.repo{min-width:140px}.conversation{width:100%}.chatbox{height:calc(100dvh - 340px);min-height:280px;max-height:620px}.conversation-tools{gap:10px}}
-@media(max-width:560px){.top{position:sticky;top:0;z-index:5;background:var(--bg)}aside{padding:8px;gap:6px}.repo{min-width:132px;padding:9px 10px;margin:0}.repo span{font-size:11px}.main{padding:10px}.section#dev>.toolbar{margin-bottom:10px}.dev-controls{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.dev-controls #codexlogin{grid-column:1}.dev-controls #newsession{grid-column:2}.dev-controls #goalbtn{grid-column:1}.dev-controls #models{grid-column:2}.dev-controls #sessions{grid-column:1/-1;grid-row:2}.chatbox{height:calc(100dvh - 330px);min-height:250px;max-height:560px;padding:9px}.msg{max-width:100%;padding:10px 12px;margin:7px 0}.msg.user{max-width:92%}.entry{position:sticky;bottom:0;z-index:3;padding:8px 0 calc(6px + env(safe-area-inset-bottom));background:var(--bg)}.entry textarea{min-height:58px;max-height:160px}.entry button{min-width:62px}.conversation-tools{padding-bottom:env(safe-area-inset-bottom)}.conversation-tools #approvals{min-width:0}}
-\n
-/* Live progress summaries from app-server events */
-.activity-panel{max-width:1120px;margin:0 auto 10px}.activity-status{display:flex;align-items:center;gap:9px;min-height:34px;padding:6px 11px;border:1px solid var(--line);border-radius:9px;background:#0c1218;color:var(--muted);font-size:13px}.activity-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#71808d}.activity-status[data-state="running"]{color:var(--text);border-color:#355d4a}.activity-status[data-state="running"] .activity-dot{background:var(--green);box-shadow:0 0 0 3px #8fe0b222;animation:pulse 1.4s infinite}.activity-status[data-state="done"] .activity-dot{background:var(--green)}.activity-status[data-state="waiting"]{color:#f2d58e;border-color:#705b24}.activity-status[data-state="waiting"] .activity-dot{background:#f2d58e}.activity-status[data-state="error"]{color:var(--red);border-color:#704040}.activity-status[data-state="error"] .activity-dot{background:var(--red)}.activity-feed{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.activity-entry{padding:4px 8px;border:1px solid #202d38;border-radius:999px;color:var(--muted);font-size:12px}.activity-feed:empty{display:none}@keyframes pulse{50%{opacity:.45}}
-@media(max-width:560px){.activity-panel{margin-bottom:8px}.activity-status{min-height:32px;padding:5px 9px}.activity-entry{font-size:11px}}
-
-
-.attachment-queue{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.attachment-chip{display:flex;align-items:center;gap:8px;max-width:100%;border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:5px 8px;font-size:13px}.attachment-chip span{overflow-wrap:anywhere}.attachment-chip button{padding:2px 7px;line-height:1.2}.attachment-hint{align-self:center;color:var(--muted);font-size:12px}@media(max-width:640px){.entry{flex-wrap:wrap}.entry textarea{flex:1 1 100%}.entry button{flex:1}}
+:root {
+  color-scheme: light dark;
+  --bg-grouped: #f2f2f7;
+  --surface: #ffffff;
+  --surface-secondary: #f9f9fb;
+  --label: #1c1c1e;
+  --label-2: #5b5b61;
+  --placeholder: #73737a;
+  --separator: #d1d1d6;
+  --fill: #e9e9ee;
+  --accent: #0b6e4f;
+  --accent-on: #ffffff;
+  --accent-soft: #e5f4ec;
+  --focus: #007aff;
+  --danger: #b42318;
+  --success: #146c43;
+  --shadow: 0 8px 24px rgba(28, 28, 30, .07);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --motion-short: 180ms;
+  --motion-ease: cubic-bezier(.2, .75, .25, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-grouped: #101012;
+    --surface: #1c1c1e;
+    --surface-secondary: #262629;
+    --label: #f5f5f7;
+    --label-2: #b5b5bc;
+    --placeholder: #a1a1a8;
+    --separator: #3a3a3e;
+    --fill: #343438;
+    --accent: #72d7aa;
+    --accent-on: #082014;
+    --accent-soft: #173c2d;
+    --focus: #409cff;
+    --danger: #ff8a80;
+    --success: #72d7aa;
+    --shadow: 0 10px 30px rgba(0, 0, 0, .22);
+  }
+}
+* { box-sizing: border-box; }
+html { min-width: 320px; min-height: 100%; background: var(--bg-grouped); }
+body { min-height: 100vh; margin: 0; background: var(--bg-grouped); color: var(--label); font: 16px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+button, input, textarea, select { font: inherit; }
+button, select { min-height: 44px; }
+button { border: 1px solid var(--separator); border-radius: var(--radius-sm); padding: 0 15px; background: var(--surface); color: var(--label); font-weight: 550; cursor: pointer; transition: background-color var(--motion-short) var(--motion-ease), border-color var(--motion-short) var(--motion-ease), transform var(--motion-short) var(--motion-ease); }
+button:hover { background: var(--surface-secondary); border-color: var(--label-2); }
+button:active { transform: scale(.985); }
+button:disabled { opacity: .52; cursor: not-allowed; transform: none; }
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.hidden { display: none !important; }
+.muted, .small { color: var(--label-2); }
+.small { font-size: .8125rem; }
+.error { color: var(--danger); margin: 10px 0; }
+.ok { color: var(--success); }
+.top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 0 26px; background: var(--surface); border-bottom: 1px solid var(--separator); }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--label); font-size: 16px; font-weight: 650; letter-spacing: -.025em; white-space: nowrap; }
+.brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-size: 17px; font-weight: 750; }
+.brand-product { color: var(--label-2); font-weight: 500; }
+.top .actions { display: flex; align-items: center; gap: 10px; }
+.demo-badge { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border: 1px solid var(--separator); border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: .6875rem; font-weight: 650; white-space: nowrap; }
+.top button { min-height: 40px; }
+.layout { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: calc(100vh - 64px); }
+aside { padding: 26px 14px; border-right: 1px solid var(--separator); background: var(--bg-grouped); }
+aside::before { content: "Projects"; display: block; margin: 0 10px 12px; color: var(--label-2); font-size: .8125rem; font-weight: 650; }
+.repo { display: block; width: 100%; min-height: 64px; margin: 4px 0; padding: 10px 12px; border: 1px solid transparent; border-radius: 12px; background: transparent; text-align: left; }
+.repo:hover { background: var(--surface); border-color: var(--separator); }
+.repo.active { border-color: var(--separator); border-left: 3px solid var(--accent); background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.035); }
+.repo b { display: block; color: var(--label); font-size: .9375rem; font-weight: 620; }
+.repo span { display: block; margin-top: 2px; color: var(--label-2); font-size: .8125rem; }
+.main { width: min(100%, 1500px); min-width: 0; margin: 0 auto; padding: 28px 34px 40px; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 22px; }
+.toolbar h1 { margin: 0; font-size: clamp(1.65rem, 2.3vw, 2rem); line-height: 1.15; letter-spacing: -.045em; font-weight: 650; }
+#branch { margin-top: 6px; font-size: .875rem; }
+.actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tabs { display: inline-flex; align-items: center; gap: 3px; padding: 4px; border: 1px solid var(--separator); border-radius: 13px; background: var(--fill); }
+.tabs button { min-width: 88px; min-height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--label-2); }
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--label); box-shadow: 0 1px 3px rgba(0,0,0,.11); }
+.section { display: none; }
+.section.active { display: block; animation: screen-enter var(--motion-short) var(--motion-ease) both; }
+@keyframes screen-enter { from { opacity: .65; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.section > .toolbar { padding-bottom: 2px; }
+.select { min-height: 44px; padding: 0 34px 0 12px; border: 1px solid var(--separator); border-radius: var(--radius-sm); background: var(--surface); color: var(--label); }
+#view > .toolbar { align-items: flex-start; }
+#view > .toolbar > .actions:first-child { align-items: center; }
+#view > .toolbar > .actions:last-child { justify-content: flex-end; }
+#desktop[aria-pressed="true"], #mobile[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.preview-tools { display: inline-flex; align-items: center; gap: 8px; color: var(--label-2); font-size: .875rem; }
+.preview-tools select { min-width: 112px; }
+.viewer { display: flex; align-items: flex-start; justify-content: center; min-height: min(68vh, 800px); padding: 22px; overflow: auto; border: 1px solid var(--separator); border-radius: var(--radius-lg); background: var(--surface-secondary); overscroll-behavior: contain; }
+#viewnote { align-self: center; padding: 30px; text-align: center; }
+.preview-canvas { position: relative; flex: none; }
+.preview-stage { position: absolute; top: 0; left: 0; overflow: hidden; border: 1px solid rgba(28,28,30,.12); border-radius: 12px; background: #fff; box-shadow: var(--shadow); transform-origin: top left; }
+.preview-stage iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; border: 0; background: #fff; }
+.viewer.mobile .preview-stage { border: 8px solid #222226; border-radius: 30px; box-shadow: 0 8px 28px rgba(0,0,0,.2); }
+.viewer.mobile .preview-stage iframe { inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); overflow: hidden; border-radius: 21px; }
+#previewDimensions { margin-top: 10px !important; text-align: center; }
+#dev > .dev-toolbar { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 14px; margin-bottom: 18px; padding: 16px; border: 1px solid var(--separator); border-radius: var(--radius-md); background: var(--surface); }
+.dev-controls { display: grid; grid-template-columns: auto auto minmax(180px, 1fr) auto minmax(150px, .8fr) minmax(170px, .9fr); align-items: center; gap: 9px; width: 100%; }
+.dev-controls #sessions, .dev-controls #models, .dev-controls #reasoning { width: 100%; min-width: 0; }
+.reasoning-control { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 8px; color: var(--label-2); }
+#codexstatus { justify-self: end; max-width: 210px; text-align: right; }
+#device { margin: 0 0 16px; }
+.conversation { width: min(100%, 1020px); margin: 0 auto; }
+.activity-panel { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
+.activity-status { display: inline-flex; align-items: center; gap: 9px; color: var(--label-2); font-size: .875rem; }
+.activity-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--success); }
+.activity-status[data-state="running"] .activity-dot { background: var(--focus); animation: status-pulse 1.5s ease-in-out infinite; }
+.activity-status[data-state="error"] .activity-dot { background: var(--danger); }
+.activity-status[data-state="waiting"] .activity-dot { background: #b06a00; }
+@keyframes status-pulse { 50% { opacity: .45; transform: scale(.82); } }
+.activity-feed { display: flex; justify-content: flex-end; gap: 6px; overflow: hidden; color: var(--label-2); font-size: .75rem; }
+.activity-feed > * { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chatbox { display: flex; flex-direction: column; height: min(62vh, 720px); min-height: 390px; padding: 18px; overflow: auto; border: 1px solid var(--separator); border-radius: var(--radius-lg); background: var(--surface-secondary); scroll-behavior: smooth; overscroll-behavior: contain; }
+.msg { max-width: min(88%, 820px); margin: 7px 0; padding: 12px 15px; border-radius: 17px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.msg.user { align-self: flex-end; border-bottom-right-radius: 6px; background: var(--accent-soft); color: var(--label); }
+.msg.codex { align-self: flex-start; border: 1px solid var(--separator); border-bottom-left-radius: 6px; background: var(--surface); color: var(--label); }
+.msg.event { align-self: center; width: max-content; max-width: 100%; padding: 6px 12px; border: 1px solid var(--separator); border-radius: 999px; background: var(--surface); color: var(--label-2); font-size: .8125rem; text-align: center; }
+.msg.codex p:first-child { margin-top: 0; }
+.msg.codex p:last-child { margin-bottom: 0; }
+.msg.codex pre { max-width: 100%; padding: 12px; overflow: auto; border-radius: 10px; background: var(--surface-secondary); font-size: .875rem; }
+.msg.codex code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.entry { display: flex; align-items: stretch; gap: 9px; margin-top: 12px; }
+.entry textarea { flex: 1; min-width: 0; min-height: 76px; max-height: 220px; padding: 13px 14px; resize: vertical; border: 1px solid var(--separator); border-radius: var(--radius-md); background: var(--surface); color: var(--label); font-size: 1rem; line-height: 1.45; }
+.entry textarea::placeholder { color: var(--placeholder); }
+.entry button { align-self: flex-end; min-width: 76px; min-height: 48px; }
+button.primary { border-color: var(--accent); background: var(--accent); color: var(--accent-on); font-weight: 650; }
+button.primary:hover { filter: brightness(.94); background: var(--accent); }
+.sidepanel { display: flex; flex-direction: column; gap: 12px; }
+.card { padding: 22px; border: 1px solid var(--separator); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow); }
+.login { width: min(100% - 32px, 440px); margin: min(15vh, 120px) auto 0; padding: 28px; }
+.login h1 { margin: 0 0 6px; font-size: 1.9rem; letter-spacing: -.04em; }
+.login > p { margin: 0 0 24px; }
+.login form { display: grid; gap: 9px; }
+.login form label { font-size: .875rem; font-weight: 600; }
+.login input { width: 100%; min-height: 48px; margin: 0 0 8px; padding: 0 13px; border: 1px solid var(--separator); border-radius: var(--radius-sm); background: var(--surface-secondary); color: var(--label); }
+.login form button { min-height: 48px; }
+.file-list { display: grid; gap: 8px; margin: 12px 0; }
+.file-item { display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border: 1px solid var(--separator); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+.file-item input { margin-top: 5px; }
+.git-branch { margin: 10px 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.pre { max-height: 300px; padding: 12px; overflow: auto; border: 1px solid var(--separator); border-radius: var(--radius-sm); background: var(--surface-secondary); color: var(--label); font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.approval { margin: 8px 0; padding: 12px; border: 1px solid #b78321; border-radius: var(--radius-sm); background: color-mix(in srgb, #f7c64b 12%, var(--surface)); }
+.conversation-tools { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-top: 12px; }
+.conversation-tools details { flex: 1; min-width: 0; }
+.conversation-tools summary { padding: 8px 0; color: var(--label-2); cursor: pointer; }
+#err { margin-top: 14px; }
+@media (max-width: 980px) {
+  .layout { grid-template-columns: 208px minmax(0,1fr); }
+  .main { padding: 24px; }
+  #dev > .dev-toolbar { grid-template-columns: 1fr; }
+  .dev-controls { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  #codexstatus { justify-self: start; max-width: none; text-align: left; }
+}
+@media (max-width: 700px) {
+  body { font-size: 16px; }
+  .top { min-height: 58px; padding: 0 16px; }
+  .top .actions { gap: 6px; }
+  .top .actions { flex-wrap: nowrap; }
+  #changepw { overflow: hidden; font-size: 0; }
+  #changepw::after { content: "Password"; font-size: .75rem; }
+  .demo-badge { min-height: 26px; padding: 0 7px; font-size: .625rem; }
+  #who { display: none; }
+  .top button { min-height: 44px; padding: 0 11px; font-size: .8125rem; }
+  .brand { gap: 8px; font-size: .9375rem; }
+  .brand-mark { width: 30px; height: 30px; }
+  .layout { display: flex; flex-direction: column; min-height: calc(100vh - 58px); }
+  aside { display: flex; gap: 8px; padding: 10px 12px; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--separator); scrollbar-width: none; }
+  aside::-webkit-scrollbar { display: none; }
+  aside::before { display: none; }
+  .repo { flex: 0 0 auto; width: auto; min-width: 132px; min-height: 48px; margin: 0; padding: 6px 11px; }
+  .repo b { font-size: .8125rem; }
+  .repo span { margin-top: 0; font-size: .6875rem; }
+  .main { width: 100%; padding: 20px 14px calc(104px + env(safe-area-inset-bottom)); }
+  .toolbar { align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+  .toolbar h1 { font-size: 1.65rem; }
+  .tabs { position: fixed; right: 14px; bottom: calc(10px + env(safe-area-inset-bottom)); left: 14px; z-index: 20; display: flex; width: auto; justify-content: stretch; padding: 5px; border: 1px solid var(--separator); border-radius: 16px; background: var(--surface); box-shadow: 0 6px 24px rgba(0,0,0,.14); }
+  .tabs button { flex: 1; min-height: 48px; }
+  #view > .toolbar { display: flex; flex-direction: column; align-items: stretch; }
+  #view > .toolbar > .actions { display: flex; justify-content: flex-start; }
+  #view > .toolbar > .actions:last-child { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  #view > .toolbar > .actions:last-child #openview { grid-column: 1 / -1; }
+  .preview-tools { margin-left: auto; }
+  .viewer { min-height: 54dvh; padding: 10px; border-radius: var(--radius-md); }
+  .viewer.mobile { justify-content: center; }
+  #previewDimensions { text-align: left; }
+  #dev > .dev-toolbar { gap: 10px; padding: 12px; }
+  .dev-controls { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+  .dev-controls button, .dev-controls select { width: 100%; min-width: 0; padding-right: 9px; padding-left: 9px; }
+  .dev-controls #sessions { grid-column: 1 / -1; }
+  .dev-controls #reasoning { min-width: 0; }
+  .reasoning-control { display: block; min-width: 0; }
+  .reasoning-control select { display: block; margin-top: 4px; }
+  #codexstatus { justify-self: start; max-width: none; font-size: .75rem; }
+  .conversation { width: 100%; }
+  .activity-panel { align-items: flex-start; }
+  .activity-feed { max-width: 50%; justify-content: flex-end; }
+  .chatbox { height: min(56dvh, 620px); min-height: 270px; padding: 11px; border-radius: var(--radius-md); }
+  .msg { max-width: 96%; padding: 11px 12px; font-size: .9375rem; }
+  .entry { position: sticky; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 5; gap: 7px; padding: 8px 0; background: var(--bg-grouped); }
+  .entry textarea { min-height: 56px; max-height: 160px; padding: 10px 11px; border-radius: 13px; font-size: 16px; }
+  .entry button { min-width: 50px; min-height: 48px; padding: 0 12px; }
+  .entry #attachFiles { min-width: 48px; max-width: 82px; overflow: hidden; font-size: 0; }
+  .entry #attachFiles::after { content: "Attach"; font-size: .75rem; }
+  .conversation-tools { display: block; padding-bottom: env(safe-area-inset-bottom); }
+  .conversation-tools #approvals { margin-bottom: 8px; }
+  .login { margin-top: 12vh; padding: 24px; }
+}
+@media (max-width: 380px) {
+  .top { padding: 0 10px; }
+  .top button { padding: 0 8px; }
+  .brand { font-size: .875rem; }
+  .main { padding-right: 10px; padding-left: 10px; }
+  .dev-controls { gap: 6px; }
+  .dev-controls button, .dev-controls select { font-size: .8125rem; }
+  .preview-tools { gap: 4px; }
+  .preview-tools select { min-width: 92px; }
+}
+.chat-settings { min-width: 0; }
+.chat-settings > summary, .preview-settings > summary { cursor: pointer; font-weight: 600; list-style: none; }
+.chat-settings > summary::-webkit-details-marker, .preview-settings > summary::-webkit-details-marker { display: none; }
+@media (min-width: 701px) {
+  .chat-settings > summary { display: none; }
+  .preview-settings > summary { margin-bottom: 8px; }
+}
+@media (max-width: 700px) {
+  .top { gap: 6px; padding: 0 10px; }
+  .top .actions { min-width: 0; gap: 4px; }
+  .top button { padding: 0 7px; }
+  .brand { gap: 5px; }
+  .brand-product { display: none; }
+  .layout, aside, .main, .section, .conversation { min-width: 0; max-width: 100%; }
+  .main { padding: 12px 12px calc(88px + env(safe-area-inset-bottom)); }
+  .main > .toolbar { margin-bottom: 10px; }
+  .main > .toolbar h1 { font-size: 1.25rem; }
+  #branch { margin-top: 2px; }
+  #dev > .dev-toolbar { display: block; margin-bottom: 8px; padding: 0; border: 0; background: transparent; }
+  .chat-settings > summary, .preview-settings > summary { display: flex; align-items: center; min-height: 44px; padding: 0 13px; border: 1px solid var(--separator); border-radius: 12px; background: var(--surface); color: var(--label); font-size: .875rem; }
+  .chat-settings > summary::after, .preview-settings > summary::after { content: '⌄'; margin-left: auto; color: var(--label-2); }
+  .chat-settings[open] .dev-controls { margin-top: 10px; }
+  #codexstatus { display: block; margin: 5px 4px; }
+  .activity-panel { margin: 4px 2px 6px; }
+  .activity-feed { display: none; }
+  .chatbox { height: calc(100dvh - 460px); min-height: 230px; padding: 12px 8px; border-radius: 16px; }
+  .entry { gap: 6px; margin-top: 4px; }
+  .entry textarea { min-height: 48px; border-radius: 24px; }
+  .entry button { flex: 0 0 44px; min-width: 44px; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 0; }
+  .entry #attachFiles { min-width: 44px; }
+  .entry #attachFiles::after { content: '+'; font-size: 1.5rem; }
+  .entry #send::after { content: '➤'; font-size: 1.1rem; }
+  .conversation-tools { font-size: .75rem; }
+  #view > .toolbar { gap: 8px; margin-bottom: 10px; }
+  #view > .toolbar > .actions:first-child { display: flex; flex-wrap: nowrap; width: 100%; gap: 5px; }
+  #desktop, #mobile { flex: 1; min-width: 0; padding: 0 7px; font-size: 0; }
+  #desktop::after { content: 'Desktop'; font-size: .8125rem; }
+  #mobile::after { content: 'Mobile'; font-size: .8125rem; }
+  .preview-tools { margin-left: 0; gap: 4px; }
+  .preview-tools label { display: none; }
+  .preview-tools select { min-width: 80px; width: 84px; padding-left: 8px; }
+  .preview-settings { width: 100%; }
+  .preview-settings .actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0 0; }
+  .preview-settings .actions button { flex: 1; }
+  .viewer { min-height: 58dvh; padding: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tabs { background: var(--surface); }
+}
 </style></head><body>
 <div id="login" class="card login"><h1>Cerato Dev</h1><p class="muted">Private repository portal</p><form id="loginform"><label for="pw">Portal password</label><input id="pw" type="password" autocomplete="current-password" required><button class="primary" type="submit">Sign in</button></form><div id="loginerr" class="error"></div></div>
-<div id="app" class="hidden"><header class="top"><div class="brand">CERATO <span class="muted">/ DEV</span></div><div class="actions"><span id="who" class="small muted">Private workspace</span><button id="changepw">Change password</button><button id="logout">Sign out</button></div></header><div class="layout"><aside id="repos"></aside><main class="main"><div class="toolbar"><div><h1 id="heading" style="margin:0">Choose a repository</h1><div id="branch" class="muted small"></div></div><div class="tabs"><button id="viewtab">View</button><button id="devtab">Dev</button></div></div>
-<section id="view" class="section"><div class="toolbar"><div class="actions"><button id="desktop" aria-pressed="true">Desktop preview</button><button id="mobile" aria-pressed="false">Mobile preview</button><div id="previewTools" class="preview-tools"><label for="previewZoom">Zoom</label><select id="previewZoom" class="select" aria-label="Desktop preview zoom"><option value="fit">Fit width</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option></select></div></div><div class="actions"><button id="runpreview">Start repository preview</button><button id="stoppreview">Stop preview</button><button id="openview">Open preview in new tab</button></div></div><div id="viewer" class="viewer"><div id="viewnote" class="muted">Choose a repository to view.</div><div id="previewCanvas" class="preview-canvas hidden"><div id="previewStage" class="preview-stage"><iframe id="frame" title="Application preview" sandbox="allow-scripts allow-forms allow-same-origin allow-popups"></iframe></div></div></div><div id="previewDimensions" class="muted small" style="margin-top:7px">Desktop viewport · 1440 × 900 CSS px</div></section>
-<section id="dev" class="section"><div class="toolbar dev-toolbar"><div class="actions dev-controls"><button id="codexlogin">Connect Codex</button><button id="newsession">New session</button><select id="sessions" class="select" aria-label="Codex session"><option value="">No sessions</option></select><button id="goalbtn">/goal</button><select id="models" class="select" aria-label="Codex model"><option value="">Choose model</option></select><label class="reasoning-control small" for="reasoning">Reasoning<select id="reasoning" class="select" aria-label="Reasoning effort" disabled><option value="">Choose a model first</option></select></label></div><span id="codexstatus" class="small muted">Codex not connected</span></div><div id="device" class="card hidden"></div><div class="conversation"><div class="activity-panel"><div id="activitystatus" class="activity-status" data-state="idle" role="status" aria-live="polite"><span class="activity-dot" aria-hidden="true"></span><span id="activitylabel">Ready for your message</span></div><div id="activityfeed" class="activity-feed" role="log" aria-label="Recent Codex activities"></div></div><div id="chat" class="chatbox" role="log" aria-live="polite" aria-label="Codex conversation"></div><div class="entry"><textarea id="prompt" placeholder="Message Codex in this session…"></textarea><button id="attachFiles" type="button" title="Up to 10 files per message, 8 MB each">Attach files</button><input id="attachmentInput" class="hidden" type="file" multiple><button id="send" class="primary">Send</button></div><div id="attachmentQueue" class="attachment-queue hidden"></div><div class="conversation-tools"><div id="approvals" class="small muted">No pending approvals.</div><details><summary>Codex activity</summary><div id="events" class="pre">Waiting for Codex activity.</div></details></div></div></section>
+<div id="app" class="hidden"><header class="top"><div class="brand"><span class="brand-mark" aria-hidden="true">C</span><span>Cerato <span class="brand-product">Dev</span></span></div><div class="actions"><span id="who" class="small muted">Private workspace</span><button id="changepw">Change password</button><button id="logout">Sign out</button></div></header><div class="layout"><aside id="repos" aria-label="Projects"></aside><main class="main"><div class="toolbar"><div><h1 id="heading" style="margin:0">Choose a repository</h1><div id="branch" class="muted small"></div></div><div class="tabs" role="tablist" aria-label="Workspace view"><button id="viewtab" role="tab" aria-controls="view" aria-selected="true">View</button><button id="devtab" role="tab" aria-controls="dev" aria-selected="false">Dev</button></div></div>
+<section id="view" class="section" role="tabpanel" aria-labelledby="viewtab"><div class="toolbar"><div class="actions"><button id="desktop" aria-pressed="true">Desktop preview</button><button id="mobile" aria-pressed="false">Mobile preview</button><div id="previewTools" class="preview-tools"><label for="previewZoom">Zoom</label><select id="previewZoom" class="select" aria-label="Desktop preview zoom"><option value="fit">Fit width</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option></select></div></div><details class="preview-settings"><summary>Preview options</summary><div class="actions"><button id="runpreview">Start preview</button><button id="stoppreview">Stop preview</button><button id="openview">Open in new tab</button></div></details></div><div id="viewer" class="viewer"><div id="viewnote" class="muted">Choose a repository to view.</div><div id="previewCanvas" class="preview-canvas hidden"><div id="previewStage" class="preview-stage"><iframe id="frame" title="Application preview" sandbox="allow-scripts allow-forms allow-same-origin allow-popups"></iframe></div></div></div><div id="previewDimensions" class="muted small" style="margin-top:7px">Desktop viewport · 1440 × 900 CSS px</div></section>
+<section id="dev" class="section" role="tabpanel" aria-labelledby="devtab"><div class="toolbar dev-toolbar"><details class="chat-settings" id="chatSettings"><summary>Session &amp; settings</summary><div class="actions dev-controls"><button id="codexlogin">Connect Codex</button><button id="newsession">New session</button><select id="sessions" class="select" aria-label="Codex session"><option value="">No sessions</option></select><button id="goalbtn">/goal</button><select id="models" class="select" aria-label="Codex model"><option value="">Choose model</option></select><label class="reasoning-control small" for="reasoning">Reasoning<select id="reasoning" class="select" aria-label="Reasoning effort" disabled><option value="">Choose a model first</option></select></label></div></details><span id="codexstatus" class="small muted">Codex not connected</span></div><div id="device" class="card hidden"></div><div class="conversation"><div class="activity-panel"><div id="activitystatus" class="activity-status" data-state="idle" role="status" aria-live="polite"><span class="activity-dot" aria-hidden="true"></span><span id="activitylabel">Ready for your message</span></div><div id="activityfeed" class="activity-feed" role="log" aria-label="Recent Codex activities"></div></div><div id="chat" class="chatbox" role="log" aria-live="polite" aria-label="Codex conversation"></div><div class="entry"><textarea id="prompt" placeholder="Message Codex in this session…"></textarea><button id="attachFiles" type="button" title="Up to 10 files per message, 8 MB each">Attach files</button><input id="attachmentInput" class="hidden" type="file" multiple><button id="send" class="primary">Send</button></div><div id="attachmentQueue" class="attachment-queue hidden"></div><div class="conversation-tools"><div id="approvals" class="small muted">No pending approvals.</div><details><summary>Codex activity</summary><div id="events" class="pre">Waiting for Codex activity.</div></details></div></div></section>
 <div id="err" class="error"></div></main></div></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -36,14 +299,15 @@ $('loginform').onsubmit=async e=>{e.preventDefault();$('loginerr').textContent='
 $('logout').onclick=async()=>{try{await api('/api/logout',{})}finally{location.reload()}};
 $('changepw').onclick=async()=>{let current=prompt('Current portal password:');if(current===null)return;let next=prompt('New password (at least 12 characters):');if(next===null)return;let again=prompt('Repeat new password:');if(next!==again){alert('Passwords did not match.');return}try{await api('/api/password',{current,new:next});alert('Password changed. Sign in again.');location.reload()}catch(e){showError(e.message)}};
 async function loadRepos(){let r=await fetch('/api/repos',{credentials:'same-origin'});if(!r.ok)return;repos=(await r.json()).repos;$('repos').replaceChildren();repos.forEach(x=>{let b=document.createElement('button');b.className='repo';b.innerHTML='<b></b><span></span>';b.querySelector('b').textContent=x.name;b.querySelector('span').textContent=x.branch||'branch unavailable';b.onclick=()=>selectRepo(x.id);b.dataset.id=x.id;$('repos').append(b)});if(repos.length)selectRepo(repos[0].id)}
-function selectRepo(id){attachments=[];renderAttachmentQueue();repo=id;sessionId='';threadId='';loadedSessionKey='';activeAssistantMsg=null;activeAssistantItem='';let r=repos.find(x=>x.id===id);$('heading').textContent=r?.name||id;$('branch').textContent=r?.branch?`Branch: ${r.branch}`:'';document.querySelectorAll('.repo').forEach(b=>b.classList.toggle('active',b.dataset.id===id));showError('');$('device').classList.add('hidden');$('codexstatus').textContent='Checking Codex…';$('chat').replaceChildren();resetActivity();clearInterval(timer);timer=null;$('viewtab').onclick=()=>mode('view');$('devtab').onclick=()=>mode('dev');mode('view');renderViewer(r);$('runpreview').style.display=r?.preview?'':'none';$('stoppreview').style.display=r?.preview?'':'none'}
-function mode(m){$('view').classList.toggle('active',m==='view');$('dev').classList.toggle('active',m==='dev');if(m==='dev')loadStatus().catch(e=>showError(e.message))}
+function selectRepo(id){attachments=[];renderAttachmentQueue();repo=id;sessionId='';threadId='';loadedSessionKey='';activeAssistantMsg=null;activeAssistantItem='';let r=repos.find(x=>x.id===id);$('heading').textContent=r?.name||id;$('branch').textContent=r?.branch?`Branch: ${r.branch}`:'';document.querySelectorAll('.repo').forEach(b=>b.classList.toggle('active',b.dataset.id===id));showError('');$('device').classList.add('hidden');$('codexstatus').textContent='Checking Codex…';$('chat').replaceChildren();resetActivity();clearInterval(timer);timer=null;$('viewtab').onclick=()=>mode('view');$('devtab').onclick=()=>mode('dev');mode('view');setPreviewActions(false,!!r?.preview);renderViewer(r)}
+function mode(m){$('view').classList.toggle('active',m==='view');$('dev').classList.toggle('active',m==='dev');$('viewtab').setAttribute('aria-selected',m==='view');$('devtab').setAttribute('aria-selected',m==='dev');$('view').setAttribute('aria-hidden',m!=='view');$('dev').setAttribute('aria-hidden',m!=='dev');if(m==='dev')loadStatus().catch(e=>showError(e.message))}
 function resizePreview(){const canvas=$('previewCanvas');if(!canvas||canvas.classList.contains('hidden'))return;const width=mobile?390:1440,height=mobile?780:900,viewer=$('viewer'),space=Math.max(1,viewer.clientWidth-24),fit=Math.min(1,space/width),choice=$('previewZoom').value,scale=mobile?fit:(choice==='fit'?fit:Number(choice)/100),stage=$('previewStage'),frame=$('frame');canvas.style.width=Math.round(width*scale)+'px';canvas.style.height=Math.round(height*scale)+'px';stage.style.width=width+'px';stage.style.height=height+'px';stage.style.transform='scale('+scale+')';frame.style.width='100%';frame.style.height='100%';$('previewDimensions').textContent=(mobile?'Mobile viewport · 390 × 780 CSS px':'Desktop viewport · 1440 × 900 CSS px')+' · '+(mobile?'Fit width':(choice==='fit'?'Fit width':choice+'%'))}
 function showPreview(url){$('frame').src=url;$('frame').classList.remove('hidden');$('previewCanvas').classList.remove('hidden');$('viewnote').classList.add('hidden');requestAnimationFrame(resizePreview)}
 function setPreviewMode(isMobile){mobile=isMobile;$('viewer').classList.toggle('mobile',mobile);$('desktop').setAttribute('aria-pressed',String(!mobile));$('mobile').setAttribute('aria-pressed',String(mobile));$('desktop').classList.toggle('primary',!mobile);$('mobile').classList.toggle('primary',mobile);$('previewTools').classList.toggle('hidden',mobile);if(!mobile)$('previewZoom').value='fit';resizePreview()}
-function renderViewer(r){$('previewCanvas').classList.add('hidden');$('viewnote').classList.remove('hidden');$('viewnote').textContent=r?.preview?'Checking repository preview…':'Loading application preview…';setPreviewMode(mobile);if(!r?.preview&&r?.viewer){showPreview(r.viewer)}else if(r?.preview){api('/api/preview',{repo,action:'preview-status'}).then(j=>{if(repo!==r.id)return;if(j.running)showPreview(j.url);else{$('viewnote').textContent='Start the repository preview to view this copy.'}}).catch(e=>{$('viewnote').textContent=e.message})}}
-$('runpreview').onclick=async()=>{try{$('viewnote').textContent='Starting preview…';$('viewnote').classList.remove('hidden');let j=await api('/api/preview',{repo,action:'preview-start'});let r=j.running?repos.find(x=>x.id===repo):null;if(r?.viewer)showPreview(r.viewer)}catch(e){$('viewnote').textContent=e.message}};
-$('stoppreview').onclick=async()=>{try{await api('/api/preview',{repo,action:'preview-stop'});$('previewCanvas').classList.add('hidden');$('viewnote').textContent='Preview stopped.';$('viewnote').classList.remove('hidden')}catch(e){showError(e.message)}};
+function setPreviewActions(running,supported=true){$('runpreview').style.display=supported&&!running?'':'none';$('stoppreview').style.display=supported&&running?'':'none';$('openview').style.display=supported?'':'none'}
+function renderViewer(r){$('previewCanvas').classList.add('hidden');$('viewnote').classList.remove('hidden');$('viewnote').textContent=r?.preview?'Checking repository preview…':'Loading application preview…';setPreviewActions(false,!!r?.preview);setPreviewMode(mobile);if(!r?.preview&&r?.viewer){$('openview').style.display='';showPreview(r.viewer)}else if(r?.preview){api('/api/preview',{repo,action:'preview-status'}).then(j=>{if(repo!==r.id)return;setPreviewActions(!!j.running,true);if(j.running)showPreview(j.url);else{$('viewnote').textContent='Start the repository preview to view this copy.'}}).catch(e=>{$('viewnote').textContent=e.message})}}
+$('runpreview').onclick=async()=>{try{$('viewnote').textContent='Starting preview…';$('viewnote').classList.remove('hidden');let j=await api('/api/preview',{repo,action:'preview-start'});let r=j.running?repos.find(x=>x.id===repo):null;setPreviewActions(!!j.running,!!r?.preview);if(r?.viewer)showPreview(r.viewer)}catch(e){$('viewnote').textContent=e.message}};
+$('stoppreview').onclick=async()=>{try{await api('/api/preview',{repo,action:'preview-stop'});setPreviewActions(false,true);$('previewCanvas').classList.add('hidden');$('viewnote').textContent='Preview stopped.';$('viewnote').classList.remove('hidden')}catch(e){showError(e.message)}};
 $('desktop').onclick=()=>setPreviewMode(false);$('mobile').onclick=()=>setPreviewMode(true);$('previewZoom').onchange=resizePreview;window.addEventListener('resize',resizePreview);$('openview').onclick=()=>{let r=repos.find(x=>x.id===repo);if(r?.viewer)window.open(r.viewer,'_blank','noopener')};
 function sessionKey(id=sessionId){return repo+':'+id}
 function renderSessions(list,selected){let el=$('sessions');el.replaceChildren(new Option(list.length?'Choose session':'No sessions yet',''));for(const item of list){let label=item.title||'Codex session';if(label.length>48)label=label.slice(0,45)+'…';let date=item.updatedAt?new Date(item.updatedAt*1000).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';el.add(new Option(date?`${label} · ${date}`:label,item.id))}if(selected&&list.some(x=>x.id===selected))el.value=selected;else el.value=''}
@@ -94,6 +358,10 @@ async function pollEvents(){if(!repo||!threadId)return;let key=sessionKey(),afte
 function showApproval(e){let box=document.createElement('div');box.className='approval';let pre=document.createElement('div');let denyOnly=!!e.portalDenyOnly;pre.textContent=(denyOnly?'Codex requested access outside the selected repository; this request is denied.\n':'Approval needed. Review the proposed action before approving it.\n')+JSON.stringify(e.params,null,2);let no=document.createElement('button');no.textContent='Deny';no.onclick=()=>decide(e,false,box);box.append(pre);if(!denyOnly){let yes=document.createElement('button');yes.textContent='Approve';yes.onclick=()=>decide(e,true,box);box.append(yes)}box.append(no);$('approvals').replaceChildren(box)}
 async function decide(e,ok,box){try{await api('/api/approve',{repo,id:e.id,approve:ok});box.remove()}catch(x){showError(x.message)}}
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{}));
+document.querySelectorAll('[role="tab"]').forEach((tab,index)=>tab.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();let tabs=[...document.querySelectorAll('[role="tab"]')],next=tabs[(index+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length];next.focus();mode(next.id==='viewtab'?'view':'dev')}));
+const settingsMedia=window.matchMedia('(min-width: 701px)');
+function syncSettingsLayout(){ $('chatSettings').open=settingsMedia.matches; }
+settingsMedia.addEventListener('change',syncSettingsLayout);syncSettingsLayout();
 boot();
 
 </script></body></html>
