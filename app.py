@@ -331,11 +331,21 @@ class Handler(BaseHTTPRequestHandler):
     b=get_bridge(rid); tid=data.get('sessionId') or ACTIVE_THREADS.get(rid)
     if not tid: self.send_json(200,{'turns':[]}); return
     tid=b.resume_thread(tid)
-    try: history=b.call('thread/turns/list',{'threadId':tid,'sortDirection':'asc','limit':100,'itemsView':'full'})
+    try:
+     turns=[]; cursor=None; seen_cursors=set()
+     while True:
+      params={'threadId':tid,'sortDirection':'asc','limit':100,'itemsView':'full'}
+      if cursor: params['cursor']=cursor
+      history=b.call('thread/turns/list',params)
+      turns.extend(history.get('data',[]))
+      cursor=history.get('nextCursor')
+      if not cursor: break
+      if cursor in seen_cursors: raise RuntimeError('Could not load the complete conversation: repeated history cursor.')
+      seen_cursors.add(cursor)
     except RuntimeError as e:
      if 'not materialized yet' in str(e): self.send_json(200,{'turns':[],'sessionId':tid}); return
      raise
-    self.send_json(200,{'turns':history.get('data',[]),'sessionId':tid}); return
+    self.send_json(200,{'turns':turns,'sessionId':tid}); return
    if path=='/api/codex/message':
     msg=data.get('message','').strip()
     if not msg or len(msg)>20000: raise ValueError('Message must be 1 to 20,000 characters.')
