@@ -249,7 +249,7 @@ class Handler(BaseHTTPRequestHandler):
    if rid not in REPOS: self.send_json(404,{'error':'Unknown repository'}); return
    q=urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query); after=int(q.get('after',['0'])[0])
    b=BRIDGES.get(rid); events,seq=b.events_after(after) if b else ([],0)
-   self.send_json(200,{'events':events,'seq':seq}); return
+   self.send_json(200,{'events':events,'seq':seq,'activeSessionId':ACTIVE_THREADS.get(rid)}); return
   self.send_json(404,{'error':'Not found'})
  def do_POST(self):
   path=urllib.parse.urlparse(self.path).path
@@ -300,10 +300,10 @@ class Handler(BaseHTTPRequestHandler):
     except Exception as e: models={'error':str(e)}
     tid=data.get('sessionId') or ACTIVE_THREADS.get(rid); goal=None; goal_error=None
     if tid:
-     tid=b.resume_thread(tid); set_active_thread(rid,tid)
+     tid=b.resume_thread(tid)
      try: goal=b.call('thread/goal/get',{'threadId':tid}).get('goal')
      except Exception as e: goal_error=str(e)
-    self.send_json(200,{'account':acct,'rateLimits':rate_limits,'models':models,'sessionId':tid,'sessions':list_thread_sessions(rid),'goal':goal,'goalError':goal_error}); return
+    self.send_json(200,{'account':acct,'rateLimits':rate_limits,'models':models,'sessionId':tid,'activeSessionId':ACTIVE_THREADS.get(rid),'sessions':list_thread_sessions(rid),'goal':goal,'goalError':goal_error}); return
    if path=='/api/codex/sessions':
     action=data.get('action','list'); b=get_bridge(rid)
     if action=='create':
@@ -339,7 +339,7 @@ class Handler(BaseHTTPRequestHandler):
    if path=='/api/codex/message':
     msg=data.get('message','').strip()
     if not msg or len(msg)>20000: raise ValueError('Message must be 1 to 20,000 characters.')
-    b=get_bridge(rid); tid=b.ensure_thread(data.get('sessionId'),data.get('model'))
+    b=get_bridge(rid); tid=b.ensure_thread(data.get('sessionId'),data.get('model')); set_active_thread(rid,tid)
     goal_objective=None
     if msg=='/goal' or msg.startswith('/goal '):
      goal_objective=msg[len('/goal'):].strip()

@@ -248,7 +248,7 @@ class Handler(BaseHTTPRequestHandler):
             query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             after = int(query.get("after", ["0"])[0])
             events = [event for event in EVENTS[repo] if event["seq"] > after]
-            self.send_json(200, {"events": events, "seq": EVENTS[repo][-1]["seq"] if EVENTS[repo] else 0})
+            self.send_json(200, {"events": events, "seq": EVENTS[repo][-1]["seq"] if EVENTS[repo] else 0, "activeSessionId": SESSIONS[repo]["active"]})
             return
         if path == "/api/repos":
             if not self.session():
@@ -312,6 +312,7 @@ class Handler(BaseHTTPRequestHandler):
                 }}},
                 "models": {"data": MODELS},
                 "sessionId": tid,
+                "activeSessionId": state["active"],
                 "sessions": sessions(repo),
                 "goal": GOALS[repo],
                 "goalError": None,
@@ -374,6 +375,7 @@ class Handler(BaseHTTPRequestHandler):
                 row = new_thread(repo, "New session", data.get("model") or "gpt-6-luna", data.get("reasoningEffort") or "", [])
                 state["active"] = row["id"]
                 tid = row["id"]
+            state["active"] = tid
             text = str(data.get("message", "")).strip()
             if not text:
                 self.send_json(400, {"error": "Write a message first."})
