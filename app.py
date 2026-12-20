@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-import hashlib, hmac, json, os, pwd, secrets, subprocess, threading, time, urllib.parse
+import hashlib, hmac, json, mimetypes, os, pwd, secrets, subprocess, threading, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HOST='127.0.0.1'; PORT=8040
@@ -224,6 +224,14 @@ class Handler(BaseHTTPRequestHandler):
    try: data=open(ROOT+'/index.html','rb').read()
    except Exception: data=b'portal is starting'
    self.send_response(200); self.send_header('Content-Type','text/html; charset=utf-8'); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('Referrer-Policy','same-origin'); self.send_header('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src 'self' https:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"); self.send_header('Content-Length',str(len(data))); self.end_headers(); self.wfile.write(data); return
+  if path in ('/manifest.webmanifest','/sw.js') or path.startswith('/icons/'):
+   relative='manifest.webmanifest' if path=='/manifest.webmanifest' else 'sw.js' if path=='/sw.js' else path.lstrip('/')
+   asset_root=os.path.realpath(os.path.join(ROOT,'pwa'))
+   asset=os.path.realpath(os.path.join(asset_root,relative))
+   if os.path.commonpath((asset_root,asset))!=asset_root or not os.path.isfile(asset):
+    self.send_json(404,{'error':'PWA asset not found.'}); return
+   with open(asset,'rb') as f: data=f.read()
+   self.send_response(200); self.send_header('Content-Type',mimetypes.guess_type(asset)[0] or 'application/octet-stream'); self.send_header('Cache-Control','no-cache' if path in ('/manifest.webmanifest','/sw.js') else 'public, max-age=31536000, immutable'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('Content-Length',str(len(data))); self.end_headers(); self.wfile.write(data); return
   s=get_session(self)
   if path=='/api/auth-check':
    self.send_response(204 if s else 401); self.end_headers(); return
