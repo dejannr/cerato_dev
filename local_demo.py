@@ -389,6 +389,11 @@ class Handler(BaseHTTPRequestHandler):
                 row["title"] = text[:72]
             turn_id = "demo-turn-" + secrets.token_hex(4)
             add_event(repo, "turn/started", {"threadId": tid, "turn": {"id": turn_id, "status": "inProgress"}})
+            command_id = turn_id + "-command"
+            command = {"id": command_id, "type": "commandExecution", "command": "npm run lint", "status": "inProgress"}
+            add_event(repo, "item/started", {"threadId": tid, "item": command})
+            add_event(repo, "item/commandExecution/outputDelta", {"threadId": tid, "itemId": command_id, "delta": "Checking project files...\nNo issues found.\n"})
+            add_event(repo, "item/completed", {"threadId": tid, "item": command | {"status": "completed", "exitCode": 0, "aggregatedOutput": "Checking project files...\nNo issues found.\n"}})
             add_event(repo, "item/started", {"threadId": tid, "item": {"id": turn_id + "-msg", "type": "agentMessage"}})
             add_event(repo, "item/agentMessage/delta", {"threadId": tid, "itemId": turn_id + "-msg", "delta": response})
             add_event(repo, "item/completed", {"threadId": tid, "item": agent_item(response) | {"id": turn_id + "-msg"}})
