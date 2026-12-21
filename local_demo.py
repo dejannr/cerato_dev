@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import mimetypes
 import secrets
+import threading
 import time
 import urllib.parse
 from http.cookies import SimpleCookie
@@ -389,15 +390,17 @@ class Handler(BaseHTTPRequestHandler):
                 row["title"] = text[:72]
             turn_id = "demo-turn-" + secrets.token_hex(4)
             add_event(repo, "turn/started", {"threadId": tid, "turn": {"id": turn_id, "status": "inProgress"}})
-            command_id = turn_id + "-command"
-            command = {"id": command_id, "type": "commandExecution", "command": "npm run lint", "status": "inProgress"}
-            add_event(repo, "item/started", {"threadId": tid, "item": command})
-            add_event(repo, "item/commandExecution/outputDelta", {"threadId": tid, "itemId": command_id, "delta": "Checking project files...\nNo issues found.\n"})
-            add_event(repo, "item/completed", {"threadId": tid, "item": command | {"status": "completed", "exitCode": 0, "aggregatedOutput": "Checking project files...\nNo issues found.\n"}})
-            add_event(repo, "item/started", {"threadId": tid, "item": {"id": turn_id + "-msg", "type": "agentMessage"}})
-            add_event(repo, "item/agentMessage/delta", {"threadId": tid, "itemId": turn_id + "-msg", "delta": response})
-            add_event(repo, "item/completed", {"threadId": tid, "item": agent_item(response) | {"id": turn_id + "-msg"}})
-            add_event(repo, "turn/completed", {"threadId": tid, "turn": {"id": turn_id, "status": "completed", "items": items}})
+            reasoning_id = turn_id + "-reasoning"
+            add_event(repo, "item/started", {"threadId": tid, "item": {"id": reasoning_id, "type": "reasoning", "summary": []}})
+            add_event(repo, "item/reasoning/summaryTextDelta", {"threadId": tid, "itemId": reasoning_id, "summaryIndex": 0, "delta": "Reviewing the mobile layout and identifying the next change."})
+            def finish_demo_turn():
+                time.sleep(3)
+                add_event(repo, "item/completed", {"threadId": tid, "item": {"id": reasoning_id, "type": "reasoning", "summary": ["Reviewing the mobile layout and identifying the next change."]}})
+                add_event(repo, "item/started", {"threadId": tid, "item": {"id": turn_id + "-msg", "type": "agentMessage"}})
+                add_event(repo, "item/agentMessage/delta", {"threadId": tid, "itemId": turn_id + "-msg", "delta": response})
+                add_event(repo, "item/completed", {"threadId": tid, "item": agent_item(response) | {"id": turn_id + "-msg"}})
+                add_event(repo, "turn/completed", {"threadId": tid, "turn": {"id": turn_id, "status": "completed", "items": items}})
+            threading.Thread(target=finish_demo_turn, daemon=True).start()
             self.send_json(200, {"turn": {"id": turn_id, "status": "inProgress"}, "sessionId": tid, "sessions": sessions(repo)})
             return
         if path == "/api/codex/goal":

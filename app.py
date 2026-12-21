@@ -372,7 +372,7 @@ class Handler(BaseHTTPRequestHandler):
     selected_model=data.get('model') or thread_row.get('model')
     effort=data.get('reasoningEffort') or thread_row.get('reasoningEffort')
     effort=validate_reasoning_effort(b,selected_model,effort)
-    turn_params={'threadId':tid,'input':turn_input,'model':selected_model or None,'approvalPolicy':'never','sandboxPolicy':{'type':'dangerFullAccess'}}
+    turn_params={'threadId':tid,'input':turn_input,'model':selected_model or None,'summary':'auto','approvalPolicy':'never','sandboxPolicy':{'type':'dangerFullAccess'}}
     if effort: turn_params['reasoningEffort']=effort
     result=b.call('turn/start',turn_params,20)
     self.send_json(200,{'turn':result.get('turn'),'sessionId':tid,'sessions':list_thread_sessions(rid)}); return
