@@ -80,9 +80,11 @@ def next_preview(action,pc):
    line=line.rstrip('\n')
    if line and not line.lstrip().startswith('#') and '=' in line:
     k,v=line.split('=',1); env[k]=v
- for name,cmd in (('preview-worker',['/var/lib/devportal-do/node24/bin/npm','run','worker']),('preview-web',['/var/lib/devportal-do/node24/bin/npm','run','dev','--','--hostname','127.0.0.1','--port',str(pc['web_port'])])):
+ for name,cmd in (('preview-worker',['/var/lib/devportal-do/node24/bin/npm','run','worker']),('preview-web',['/var/lib/devportal-do/node24/bin/npm','run','dev','--','--webpack','--hostname','127.0.0.1','--port',str(pc['web_port'])])):
   log=open(os.path.join(home,name+'.log'),'ab',buffering=0)
-  proc=subprocess.Popen(cmd,cwd=runtime,env=env,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,start_new_session=True,close_fds=True)
+  proc_env=env.copy()
+  if name=='preview-web': proc_env['NODE_OPTIONS']='--max-old-space-size=640'
+  proc=subprocess.Popen(cmd,cwd=runtime,env=proc_env,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,start_new_session=True,close_fds=True)
   open(os.path.join(home,name+'.pid'),'w').write(str(proc.pid))
  sync_log=open(os.path.join(home,'preview-sync.log'),'ab',buffering=0)
  sync_env={'PATH':'/usr/bin:/bin','HOME':home}
