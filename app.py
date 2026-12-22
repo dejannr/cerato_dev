@@ -250,6 +250,31 @@ class Handler(BaseHTTPRequestHandler):
    q=urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query); after=int(q.get('after',['0'])[0])
    b=BRIDGES.get(rid); events,seq=b.events_after(after) if b else ([],0)
    self.send_json(200,{'events':events,'seq':seq,'activeSessionId':ACTIVE_THREADS.get(rid)}); return
+  if path=='/api/codex/download':
+   q=urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+   rid=q.get('repo',[''])[0]; raw=q.get('path',[''])[0]
+   if rid not in REPOS or not raw: self.send_json(400,{'error':'A repository and file path are required.'}); return
+   root=os.path.realpath(REPOS[rid]['path'])
+   if raw.startswith('sandbox:'): raw=raw[len('sandbox:'):]
+   target=os.path.realpath(raw if os.path.isabs(raw) else os.path.join(root,raw))
+   try: inside=os.path.commonpath((root,target))==root
+   except ValueError: inside=False
+   parts=os.path.relpath(target,root).split(os.sep)
+   if not inside or any(part in ('.git','node_modules','.ssh','.aws','.docker') or part.startswith('.env') for part in parts):
+    self.send_json(404,{'error':'File not available for download.'}); return
+   try:
+    fd=os.open(target,os.O_RDONLY|getattr(os,'O_NOFOLLOW',0)); info=os.fstat(fd)
+    if not os.path.isfile(target) or info.st_size<0: os.close(fd); raise FileNotFoundError
+   except OSError:
+    self.send_json(404,{'error':'File not found in this repository.'}); return
+   name=os.path.basename(target); safe_name=urllib.parse.quote(name,safe='')
+   self.send_response(200); self.send_header('Content-Type',mimetypes.guess_type(name)[0] or 'application/octet-stream'); self.send_header('Content-Disposition',f"attachment; filename*=UTF-8''{safe_name}"); self.send_header('Cache-Control','private, no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('Content-Length',str(info.st_size)); self.end_headers()
+   with os.fdopen(fd,'rb') as source:
+    while True:
+     chunk=source.read(1024*1024)
+     if not chunk: break
+     self.wfile.write(chunk)
+   return
   self.send_json(404,{'error':'Not found'})
  def do_POST(self):
   path=urllib.parse.urlparse(self.path).path
