@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-import json, os, pwd, re, shutil, signal, subprocess, sys, time, urllib.request
+import base64, json, mimetypes, os, pwd, re, shutil, signal, subprocess, sys, time, urllib.request
 with open('/opt/dev/repos.json') as _f: REPOS=json.load(_f)
 if len(sys.argv)!=2 or sys.argv[1] not in REPOS: sys.exit('invalid repository')
 cfg=REPOS[sys.argv[1]]; repo=cfg['path']; user=cfg['worker']
@@ -197,6 +197,21 @@ try:
   if p.returncode!=1: raise RuntimeError('Could not inspect staged changes.')
   out={'commit':git('commit','-m',m,timeout=60)}
  elif a=='push': out={'push':git('push','origin','HEAD',timeout=120)}
+ elif a=='download-file':
+  raw=req.get('path')
+  if not isinstance(raw,str) or not raw or '\0' in raw: raise RuntimeError('Invalid download path.')
+  root=os.path.realpath(repo); path=os.path.realpath(raw if os.path.isabs(raw) else os.path.join(root,raw))
+  try: inside=os.path.commonpath((root,path))==root
+  except ValueError: inside=False
+  relative=os.path.relpath(path,root)
+  if not inside or sensitive_path(relative): raise RuntimeError('File not available for download.')
+  try:
+   fd=os.open(path,os.O_RDONLY|getattr(os,'O_NOFOLLOW',0)); info=os.fstat(fd)
+   if not os.path.isfile(path) or info.st_size>16*1024*1024: os.close(fd); raise RuntimeError('File is not a regular file or exceeds the 16 MB download limit.')
+   with os.fdopen(fd,'rb') as source: content=source.read()
+  except OSError: raise RuntimeError('File not found in this repository.')
+  name=os.path.basename(path)
+  out={'name':name,'mimeType':mimetypes.guess_type(name)[0] or 'application/octet-stream','content':base64.b64encode(content).decode('ascii')}
  elif a in ('preview-start','preview-stop','preview-status'): out=preview(a)
  else: raise RuntimeError('Unsupported repository action.')
  print(json.dumps({'ok':True,'result':out}))
