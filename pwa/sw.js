@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cerato-dev-shell-v7';
+const CACHE_NAME = 'cerato-dev-shell-v8';
 const SHELL = [
   '/',
   '/manifest.webmanifest',
