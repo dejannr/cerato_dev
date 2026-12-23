@@ -15,6 +15,7 @@ Codex starts applications when requested. The Preview screen only accepts a URL 
 For services listening on the droplet loopback, use a URL such as `http://127.0.0.1:3000`. The portal proxies these requests through `/_local_preview/<port>/`, restricted to loopback ports 1024–65535 and authenticated portal sessions. The proxy rewrites common root-relative HTML, CSS, and JavaScript asset paths. WebSocket upgrades are not handled by the Python portal proxy, so development-server HMR may not work through it; use a public HTTPS preview endpoint for HMR or open the page directly where appropriate. Remote sites can refuse iframe embedding through their CSP or `X-Frame-Options`; the direct open action remains available.
 
 The service worker caches only the portal shell. API responses and preview content are excluded from the cache.
+The last preview URL and recent preview URLs are shared between devices in a separate protected server state file; the local demo keeps the same fields in its private demo state.
 
 ## Server deployment files
 

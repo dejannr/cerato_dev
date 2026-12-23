@@ -4,12 +4,20 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HOST='127.0.0.1'; PORT=8040
 ROOT='/opt/dev'; STATE='/var/lib/devportal/state.json'
+PREVIEW_STATE='/var/lib/devportal/preview.json'
 PASSWORD_FILE='/var/lib/devportal/password.hash'; KEY_FILE='/etc/devportal/session.key'
 ALLOWED_ORIGIN='https://dev.ceratosystems.com'
 with open('/opt/dev/repos.json') as _repos_file: REPOS=json.load(_repos_file)
 SESSIONS={}; FAILURES={}; BRIDGES={}; LOCK=threading.RLock()
 GLOBAL_ID='standalone'
 THREADS={GLOBAL_ID:{}}; ACTIVE_THREADS={GLOBAL_ID:None}
+PREVIEW={'lastUrl':'','recentUrls':[]}
+try:
+ with open(PREVIEW_STATE) as _f: _preview_saved=json.load(_f)
+ if isinstance(_preview_saved,dict):
+  PREVIEW['lastUrl']=_preview_saved.get('lastUrl','') if isinstance(_preview_saved.get('lastUrl',''),str) else ''
+  PREVIEW['recentUrls']=_preview_saved.get('recentUrls',[]) if isinstance(_preview_saved.get('recentUrls',[]),list) else []
+except Exception: pass
 PRIMARY_REPO_ID=next(iter(REPOS),None)
 CODEX_CONFIG=REPOS.get(PRIMARY_REPO_ID,{})
 CODEX_WORKER=os.environ.get('DEVPORTAL_CODEX_WORKER',CODEX_CONFIG.get('worker','codex-do'))
@@ -43,6 +51,33 @@ def save_threads():
 def list_thread_sessions(_scope=GLOBAL_ID):
  with LOCK: rows=list(THREADS[GLOBAL_ID].values())
  return sorted(rows,key=lambda x:x.get('updatedAt',x.get('createdAt',0)),reverse=True)
+def valid_preview_url(value):
+ if not isinstance(value,str) or not value or len(value)>2048: return None
+ try: parsed=urllib.parse.urlsplit(value); host=(parsed.hostname or '').lower(); port=parsed.port
+ except ValueError: return None
+ if parsed.scheme not in ('http','https') or not host or parsed.username or parsed.password: return None
+ local=host in ('localhost','127.0.0.1','::1')
+ if local and (port is None or not 1024<=port<=65535): return None
+ if not local and parsed.scheme!='https': return None
+ return parsed.geturl()
+def save_preview_state():
+ tmp=PREVIEW_STATE+'.tmp'
+ with LOCK:
+  with open(tmp,'w') as _f: json.dump(PREVIEW,_f)
+  os.chmod(tmp,0o600); os.replace(tmp,PREVIEW_STATE)
+def update_preview_state(data):
+ last=valid_preview_url(data.get('lastUrl',''))
+ raw=data.get('recentUrls',[])
+ if not isinstance(raw,list): raise ValueError('Preview history must be a list.')
+ recent=[]
+ for item in raw:
+  value=item.get('url') if isinstance(item,dict) else item
+  value=valid_preview_url(value)
+  if value and value not in recent: recent.append(value)
+ if last: recent=[last]+[value for value in recent if value!=last]
+ with LOCK: PREVIEW.update({'lastUrl':last or '', 'recentUrls':[{'url':value,'label':value} for value in recent[:8]]})
+ save_preview_state()
+ return dict(PREVIEW)
 def set_active_thread(_scope,thread_id):
  with LOCK:
   if thread_id not in THREADS[GLOBAL_ID]: raise ValueError('Select an existing Codex session.')
@@ -350,6 +385,13 @@ class Handler(BaseHTTPRequestHandler):
    self.send_json(200,{'ok':True},{'Set-Cookie':f'dp_session={session_cookie(sid,exp)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=43200'}); return
   s=get_session(self)
   if not s or not self.csrf_ok(s): self.send_json(401,{'error':'Session expired or CSRF check failed.'}); return
+  if path=='/api/preview':
+   action=data.get('action','get')
+   if action=='get':
+    with LOCK: result=json.loads(json.dumps(PREVIEW))
+    self.send_json(200,result); return
+   if action=='save': self.send_json(200,update_preview_state(data)); return
+   raise ValueError('Unsupported preview action.')
   if path=='/api/logout':
    self.send_json(200,{'ok':True},{'Set-Cookie':'dp_session=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0'}); return
   if path=='/api/password':

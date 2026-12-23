@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-HOST, PORT = "127.0.0.1", 8040
+HOST, PORT = "127.0.0.1", int(os.environ.get("CERATO_DEV_DEMO_PORT", "8040"))
 DEMO_PASSWORD = "Devdev123$"
 STATE_PATH = Path(os.environ.get("CERATO_DEV_DEMO_STATE", "~/.cerato-dev-demo/state.json")).expanduser()
 LOCK = threading.RLock()
@@ -80,16 +80,37 @@ def load_state() -> dict:
         try:
             value = json.loads(STATE_PATH.read_text(encoding="utf-8"))
             if isinstance(value.get("threads"), dict) and isinstance(value.get("history"), dict):
-                return {"threads": value["threads"], "history": value["history"], "active": value.get("active")}
+                return {"threads": value["threads"], "history": value["history"], "active": value.get("active"),
+                        "preview": value.get("preview") if isinstance(value.get("preview"), dict) else {"lastUrl": "", "recentUrls": []}}
         except Exception:
             pass
-    return {"threads": {}, "history": {}, "active": None}
+    return {"threads": {}, "history": {}, "active": None, "preview": {"lastUrl": "", "recentUrls": []}}
 
 DATA = load_state()
 if not DATA["threads"]:
-    DATA = {"threads": {}, "history": {}, "active": None}
+    DATA = {"threads": {}, "history": {}, "active": None, "preview": {"lastUrl": "", "recentUrls": []}}
     DATA = samples()
+    DATA["preview"] = {"lastUrl": "", "recentUrls": []}
     save_state()
+DATA.setdefault("preview", {"lastUrl": "", "recentUrls": []})
+
+def valid_preview_url(value: object) -> str | None:
+    if not isinstance(value, str) or not value or len(value) > 2048:
+        return None
+    try:
+        parsed = urllib.parse.urlsplit(value)
+        host = (parsed.hostname or "").lower()
+        port = parsed.port
+    except ValueError:
+        return None
+    if parsed.scheme not in ("http", "https") or not host or parsed.username or parsed.password:
+        return None
+    if host in ("localhost", "127.0.0.1", "::1"):
+        if port is None or not 1024 <= port <= 65535:
+            return None
+    elif parsed.scheme != "https":
+        return None
+    return parsed.geturl()
 
 def thread_rows() -> list[dict]:
     return sorted(DATA["threads"].values(), key=lambda row: row.get("updatedAt", 0), reverse=True)
@@ -227,6 +248,31 @@ class Handler(BaseHTTPRequestHandler):
         current = self.session()
         if not current or self.headers.get("X-CSRF-Token") != current["csrf"]:
             self.send_json(401, {"error": "Local demo session expired."})
+            return
+        if path == "/api/preview":
+            action = data.get("action", "get")
+            if action == "get":
+                self.send_json(200, DATA["preview"])
+                return
+            if action != "save":
+                self.send_json(400, {"error": "Unsupported preview action."})
+                return
+            last = valid_preview_url(data.get("lastUrl", ""))
+            raw = data.get("recentUrls", [])
+            if not isinstance(raw, list):
+                self.send_json(400, {"error": "Preview history must be a list."})
+                return
+            recent = []
+            for item in raw:
+                value = item.get("url") if isinstance(item, dict) else item
+                value = valid_preview_url(value)
+                if value and value not in recent:
+                    recent.append(value)
+            if last:
+                recent = [last] + [value for value in recent if value != last]
+            DATA["preview"] = {"lastUrl": last or "", "recentUrls": [{"url": value, "label": value} for value in recent[:8]]}
+            save_state()
+            self.send_json(200, DATA["preview"])
             return
         if path == "/api/logout":
             SESSIONS_AUTH.pop(self.session_token() or "", None)
