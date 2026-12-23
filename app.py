@@ -178,15 +178,20 @@ class CodexBridge:
    try:
     self.call('thread/resume',{'threadId':tid,'cwd':WORKSPACE_ROOT,'approvalPolicy':'never','sandbox':'danger-full-access','baseInstructions':codex_base_instructions(),'excludeTurns':True})
    except RuntimeError as e:
-    if 'no rollout found for thread id' not in str(e) or row.get('title')!='New session': raise
+    if 'no rollout found for thread id' not in str(e): raise
+    replacement=row.get('replacementId')
+    if replacement and replacement in THREADS[GLOBAL_ID]: return self.resume_thread(replacement)
     result=self.call('thread/start',{'cwd':WORKSPACE_ROOT,'model':row.get('model'),'approvalPolicy':'never','sandbox':'danger-full-access','baseInstructions':codex_base_instructions()})
     replacement=result.get('thread',{}).get('id')
-    if not replacement: raise RuntimeError('Codex could not restore the empty session.')
+    if not replacement: raise RuntimeError('Codex could not create a continuation for the unavailable session.')
     with LOCK:
      rows=THREADS[GLOBAL_ID]
-     saved=rows.pop(tid,None)
-     if not saved: raise ValueError('Session disappeared while restoring its empty thread.')
-     saved['id']=replacement; saved['updatedAt']=time.time(); rows[replacement]=saved
+     saved=rows.get(tid)
+     if not saved: raise ValueError('Session disappeared while restoring its unavailable thread.')
+     title=saved.get('title') or 'Codex session'; now=time.time()
+     saved['historyUnavailable']=True; saved['replacementId']=replacement
+     if not title.endswith('(history unavailable)'): saved['title']=title+' (history unavailable)'
+     rows[replacement]={'id':replacement,'title':title+' (continued)','createdAt':now,'updatedAt':now,'model':saved.get('model'),'reasoningEffort':saved.get('reasoningEffort'),'recoveredFrom':tid}
      if ACTIVE_THREADS.get(GLOBAL_ID)==tid: ACTIVE_THREADS[GLOBAL_ID]=replacement
     save_threads(); tid=replacement
    self.loaded_threads.add(tid)
@@ -429,7 +434,8 @@ class Handler(BaseHTTPRequestHandler):
     except RuntimeError as e:
      if 'not materialized yet' in str(e): self.send_json(200,{'turns':[],'sessionId':tid}); return
      raise
-    self.send_json(200,{'turns':turns,'sessionId':tid}); return
+    recovered_from=THREADS[GLOBAL_ID].get(tid,{}).get('recoveredFrom')
+    self.send_json(200,{'turns':turns,'sessionId':tid,'recoveredFrom':recovered_from}); return
    if path=='/api/codex/message':
     msg=data.get('message','').strip()
     if not msg or len(msg)>20000: raise ValueError('Message must be 1 to 20,000 characters.')
