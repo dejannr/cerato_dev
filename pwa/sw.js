@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cerato-dev-shell-v1';
+const CACHE_NAME = 'cerato-dev-shell-v2';
 const SHELL = [
   '/',
   '/manifest.webmanifest',
@@ -24,7 +24,8 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin ||
-      url.pathname.startsWith('/api/') || url.pathname.startsWith('/preview/')) return;
+      url.pathname.startsWith('/api/') || url.pathname.startsWith('/preview/') ||
+      url.pathname.startsWith('/_local_preview/') || url.pathname.startsWith('/preview-sample')) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).then(response => {

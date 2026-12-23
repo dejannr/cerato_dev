@@ -13,7 +13,7 @@ server {
     ssl_certificate_key /etc/letsencrypt/live/dev.ceratosystems.com/privkey.pem;
     include /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
-    client_max_body_size 1m;
+    client_max_body_size 12m;
     add_header Strict-Transport-Security "max-age=15552000" always;
     add_header X-Content-Type-Options nosniff always;
     add_header Referrer-Policy same-origin always;
