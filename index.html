@@ -67,6 +67,8 @@ select:hover:not(:disabled){border-color:color-mix(in srgb,var(--accent) 42%,var
  .attachment-queue{width:calc(100% - 4px)}
 }
 .rail-new-session{width:100%;min-height:42px;margin:2px 0 10px;padding:0 12px;border-radius:10px;text-align:left;font-size:.86rem}.session-empty{padding:12px 10px;color:var(--muted);font-size:.8rem;line-height:1.45}
+/* Long chat titles must stay inside the sidebar grid track. */
+.session-list{min-width:0;grid-template-columns:minmax(0,1fr)}.session-row{min-width:0;max-width:100%;overflow:hidden}.session-row strong,.session-row span{min-width:0;max-width:100%}
 /* Preview uses the same quiet toolbar and surface language as Dev. */
 .title-row{display:flex;align-items:center;gap:6px;min-width:0}.title-row h1{min-width:0}.rename-session{display:grid;place-items:center;flex:none;width:32px;min-width:32px;height:32px;min-height:32px;padding:0;border:0;border-radius:9px;background:transparent;color:var(--muted)}.rename-session:hover{background:var(--fill);color:var(--text)}.rename-session svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .preview-panel-head{width:min(100%,1100px);margin-bottom:10px}.view-tools{min-height:44px;padding:3px;border:1px solid var(--line);border-radius:14px;background:var(--nav);gap:3px}
